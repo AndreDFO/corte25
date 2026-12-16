@@ -10,14 +10,20 @@ const btn = `${size} bg-brand text-on-brand hover:bg-brand-dark`;
 const out = "rounded-lg border border-foreground/20 px-2.5 py-1 text-xs font-bold text-foreground/70 hover:bg-foreground/5 sm:py-1.5 sm:text-sm";
 
 
-// Topo do site: sem login mostra "Entrar"; com login mostra "Olá, nome", o saldo em vídeos e "Sair".
+// Topo do site: sem login mostra "Planos" e "Entrar"; com login mostra "Olá, nome", o saldo em vídeos e "Sair".
 export async function HeaderAccount() {
   const user = await currentUser().catch(() => null);
   if (!user) {
+    // Visitante: "Planos" mostra os preços sem precisar de conta (pedido do Andre, 16/12).
     return (
-      <Link href="/entrar" className={btn}>
-        Entrar
-      </Link>
+      <>
+        <Link href="/planos" className={`${size} bg-accent text-white hover:bg-accent-dark`}>
+          Planos
+        </Link>
+        <Link href="/entrar" className={btn}>
+          Entrar
+        </Link>
+      </>
     );
   }
   const [credits, profile] = await Promise.all([balance(user.id).catch(() => null), getProfile(user.id).catch(() => null)]);
