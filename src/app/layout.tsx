@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     "TikTok Shop",
     "vídeos para TikTok Shop",
     "gerador de vídeos",
-    "multiplicar vídeos",
+    "edição de vídeo automatizada",
     "criativos TikTok",
     "ganchos",
     "vendedor TikTok Shop",
