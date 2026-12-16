@@ -146,7 +146,7 @@ export default function UploadForm() {
   const canTrim = can("silencio");
   const canAuto = can("legenda");
   const canFade = can("transicao");
-  const vipHref = saldo?.logged ? "/conta#vip" : "/entrar?volta=/conta%23vip";
+  const vipHref = saldo?.logged ? "/conta#vip" : "/planos#vip";
   const touched = useRef(false);
   useEffect(() => {
     // Roda toda vez que a tela inicial aparece (o Next guarda a tela ao navegar e volta com o estado antigo).

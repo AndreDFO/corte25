@@ -30,7 +30,8 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
   if (!supabaseConfigured())
     return <p className="p-10 text-center text-foreground/60">O login ainda não está ativo nesta versão de teste.</p>;
   const user = await currentUser();
-  if (!user) redirect(`/entrar?volta=${encodeURIComponent(buy ? `/conta?comprar=${buy}` : "/conta")}`);
+  // Quem chega escolhendo um plano (ex.: pela página /planos) e ainda não tem conta vê primeiro o cadastro.
+  if (!user) redirect(buy ? `/entrar?modo=cadastrar&volta=${encodeURIComponent(`/conta?comprar=${buy}`)}` : "/entrar?volta=%2Fconta");
   await syncPendingPayments(user.id);
   const [profile, credits, payments, affiliate] = await Promise.all([
     getProfile(user.id),

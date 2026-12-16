@@ -41,7 +41,7 @@ export default function LoginForm() {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Não deu certo, tente de novo.");
-      window.location.href = back.startsWith("/") ? back : "/conta";
+      window.location.assign(back.startsWith("/") ? back : "/conta");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -68,6 +68,11 @@ export default function LoginForm() {
             </button>
           ))}
         </div>
+        {back.includes("comprar=") && (
+          <p className="rounded-lg bg-brand/15 px-3 py-2 text-xs">
+            🛒 Crie sua conta (ou entre) para finalizar a compra. O plano que você escolheu já fica separado e o saldo fica guardado na sua conta.
+          </p>
+        )}
         {mode === "cadastrar" && (
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome (aparece no topo do site)" aria-label="Nome" required autoComplete="name" className={field} />
         )}
