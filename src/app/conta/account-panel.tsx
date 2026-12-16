@@ -62,27 +62,27 @@ export default function AccountPanel(p: {
     {
       id: "convite",
       title: "Convite para outro vendedor",
-      text: `Oi! Você vende no TikTok Shop? O Corte25 transforma poucos vídeos seus em 25 vídeos diferentes, prontos para postar, com gancho, corpo e chamada para comprar. Eu uso e recomendo. Dá para testar grátis e, pelo meu link, você ganha ${REFERRAL_DISCOUNT}% de desconto na primeira compra 👉 ${refLink}`,
+      text: `Oi! Você vende no TikTok Shop? O Corte25 edita seus vídeos de forma automática: cortes nas pausas, legenda, texto na tela e música, tudo pronto para postar. Eu uso e recomendo. Dá para testar grátis e, pelo meu link, você ganha ${REFERRAL_DISCOUNT}% de desconto na primeira compra 👉 ${refLink}`,
     },
     {
       id: "ganhar",
       title: "Convite para ganhar dinheiro indicando",
-      text: `Além de fazer 25 vídeos para TikTok Shop em minutos, o Corte25 paga ${p.affiliatePercent}% de comissão nas ${AFFILIATE_MAX_PURCHASES} primeiras compras de cada pessoa que você indicar e ${AFFILIATE_LATER_PERCENT}% para sempre depois, direto na sua conta do Asaas. Crie sua conta grátis, teste e comece a indicar 👉 ${refLink}`,
+      text: `Além de editar seus vídeos para o TikTok Shop de forma automática, o Corte25 paga ${p.affiliatePercent}% de comissão nas ${AFFILIATE_MAX_PURCHASES} primeiras compras de cada pessoa que você indicar e ${AFFILIATE_LATER_PERCENT}% para sempre depois, direto na sua conta do Asaas. Crie sua conta grátis, teste e comece a indicar 👉 ${refLink}`,
     },
     {
       id: "whatsapp",
       title: "WhatsApp (contatos e status)",
-      text: `Descobri um site que faz 25 vídeos para TikTok Shop a partir de poucos vídeos meus, em minutos 🎬 Ficaram muito bons e dá para testar grátis. Com meu link tem ${REFERRAL_DISCOUNT}% de desconto na primeira compra: ${refLink}`,
+      text: `Descobri um site que edita vídeo para TikTok Shop sozinho, com legenda, cortes e música 🎬 Ficaram muito bons e dá para testar grátis. Com meu link tem ${REFERRAL_DISCOUNT}% de desconto na primeira compra: ${refLink}`,
     },
     {
       id: "tiktok",
       title: "Legenda para TikTok ou Instagram",
-      text: `Gravei poucos vídeos e saíram 25 prontos para postar 😱 Quer saber como? O link está na bio, e com ele você tem ${REFERRAL_DISCOUNT}% de desconto. #tiktokshop #vendasonline #afiliados`,
+      text: `Parei de passar horas no editor: meus vídeos saem editados, com legenda e texto na tela 😱 Quer saber como? O link está na bio, e com ele você tem ${REFERRAL_DISCOUNT}% de desconto. #tiktokshop #vendasonline #afiliados`,
     },
     {
       id: "grupo",
       title: "Post para grupo de vendedores",
-      text: `Para quem vende no TikTok Shop e não tem tempo de editar: o Corte25 junta seus ganchos, corpos e chamadas e monta 25 vídeos diferentes de uma vez. Dá para testar grátis antes de pagar, e quem gosta ainda ganha comissão indicando. Link com ${REFERRAL_DISCOUNT}% de desconto na primeira compra: ${refLink}`,
+      text: `Para quem vende no TikTok Shop e não tem tempo de editar: o Corte25 faz a edição automática dos seus vídeos, com cortes, legenda, texto na tela e música. Dá para testar grátis antes de pagar, e quem gosta ainda ganha comissão indicando. Link com ${REFERRAL_DISCOUNT}% de desconto na primeira compra: ${refLink}`,
     },
   ];
   const [copiedKit, setCopiedKit] = useState("");
@@ -615,7 +615,7 @@ export default function AccountPanel(p: {
                 <p>
                   Os melhores vídeos de divulgação são os que o Corte25 fez para você. Abra{" "}
                   <Link href="/meus-videos" className="font-semibold underline">Meus vídeos</Link>, baixe 2 ou 3 e poste com a legenda
-                  acima. Mostre o antes (poucos vídeos) e o depois (25 prontos).
+                  acima. Mostre o antes (vídeo cru) e o depois (vídeo editado).
                 </p>
               </div>
               <div className="grid gap-1 rounded-lg bg-background/70 px-3 py-2 text-xs">
