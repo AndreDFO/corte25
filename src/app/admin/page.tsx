@@ -10,6 +10,8 @@ import AdminCoupons from "./admin-coupons";
 import Stats from "./stats";
 import AdminRelatos, { type Relato } from "./admin-relatos";
 import { adminStats } from "@/lib/admin-stats";
+import { adminAffiliates } from "@/lib/admin-affiliates";
+import Afiliados from "./afiliados";
 
 const nowMs = () => Date.now();
 
@@ -59,7 +61,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     );
   }
   const now = nowMs();
-  const [{ data }, stats, relatos] = await Promise.all([
+  const [{ data }, stats, relatos, afiliados] = await Promise.all([
     supabaseAdmin().from("coupons").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
     adminStats(now),
     supabaseAdmin()
@@ -67,10 +69,12 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       .select("id, created_at, status, summary, details, page, email, contact, transcript, browser, fix_note, fix_pr, has_print:has_screenshot")
       .order("created_at", { ascending: false })
       .limit(100),
+    adminAffiliates(),
   ]);
   return (
     <AdminCoupons initial={(data ?? []) as Coupon[]} now={now}>
       <Stats s={stats} />
+      <Afiliados rows={afiliados} />
       <AdminRelatos initial={(relatos.data ?? []) as Relato[]} />
     </AdminCoupons>
   );
