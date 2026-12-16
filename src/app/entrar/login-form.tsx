@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPixel } from "@/lib/meta-pixel";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import PasswordInput from "../password-input";
@@ -41,6 +42,7 @@ export default function LoginForm() {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Não deu certo, tente de novo.");
+      if (mode === "cadastrar") trackPixel("CompleteRegistration");
       window.location.assign(back.startsWith("/") ? back : "/conta");
     } catch (err) {
       setError((err as Error).message);

@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPixel } from "@/lib/meta-pixel";
 import { useRouter } from "next/navigation";
 import PlanPicker from "./plan-picker";
 import { useEffect, useRef, useState } from "react";
@@ -270,6 +271,7 @@ export default function UploadForm() {
         }
         if (xhr.status >= 400) throw new Error(res.error || "Erro no envio");
         rememberJob({ id: res.id, product, createdAt: new Date().toISOString() });
+        if (plan === "free") trackPixel("StartTrial", { currency: "BRL", value: 0 });
         if (tab && !tab.closed) {
           tab.location.href = `/tarefa/${res.id}`;
           setProgress(null);
