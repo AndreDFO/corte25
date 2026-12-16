@@ -6,6 +6,7 @@ import RefBanner from "./ref-banner";
 import InAppBanner from "./in-app-banner";
 import HomeLink from "./home-link";
 import RelatarProblema from "./relatar-problema";
+import MetaPixel from "./meta-pixel";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -81,6 +82,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <Suspense fallback={null}>
           <RelatarProblema />
+        </Suspense>
+        <Suspense fallback={null}>
+          <MetaPixel />
         </Suspense>
       </body>
     </html>

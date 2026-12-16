@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPixel } from "@/lib/meta-pixel";
 import Link from "next/link";
 import PlanPicker from "../plan-picker";
 import { useState } from "react";
@@ -100,6 +101,7 @@ export default function AccountPanel(p: {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Não deu certo, tente de novo.");
+      trackPixel("InitiateCheckout", { currency: "BRL", content_ids: [chosen] });
       window.location.href = j.url;
     } catch (err) {
       setError((err as Error).message);

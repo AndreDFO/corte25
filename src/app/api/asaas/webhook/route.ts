@@ -1,6 +1,7 @@
 import { parseReference, webhookAuthorized, type AsaasPaymentEvent } from "@/lib/asaas";
 import { grantForPayment, refundPayment } from "@/lib/credits";
 import { supabaseConfigured } from "@/lib/supabase-admin";
+import { sendPurchaseToMeta } from "@/lib/meta-capi";
 
 // Avisos de pagamento do Asaas. Configure no painel do Asaas: URL /api/asaas/webhook + o token ASAAS_WEBHOOK_TOKEN.
 export async function POST(req: Request) {
@@ -14,7 +15,10 @@ export async function POST(req: Request) {
     // RECEIVED_IN_CASH: quando o pagamento é confirmado à mão no painel do Asaas (usado também nos testes do sandbox).
     if (ev.event === "PAYMENT_CONFIRMED" || ev.event === "PAYMENT_RECEIVED" || ev.event === "PAYMENT_RECEIVED_IN_CASH") {
       const ref = parseReference(p.externalReference);
-      if (ref) await grantForPayment({ paymentId: p.id, userId: ref.userId, product: ref.product, value: p.value, subscription: p.subscription });
+      if (ref) {
+        await grantForPayment({ paymentId: p.id, userId: ref.userId, product: ref.product, value: p.value, subscription: p.subscription });
+        await sendPurchaseToMeta({ paymentId: p.id, userId: ref.userId, value: p.value, product: ref.product });
+      }
       else console.warn("[asaas] pagamento sem referência do Corte25:", p.id);
     } else if (ev.event === "PAYMENT_REFUNDED" || ev.event === "PAYMENT_CHARGEBACK_REQUESTED") {
       await refundPayment(p.id);
