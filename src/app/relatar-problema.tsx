@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-// Botão flutuante "Relatar problema": conversa curta com a IA, print opcional e envio do relato.
+// Botão flutuante "Dúvidas?": a IA explica como usar (guia de /como-usar) e registra problemas, com print opcional.
 // Erros do navegador ficam guardados para ajudar na correção (só vão junto quando a pessoa envia).
 
 type Msg = { role: "user" | "assistant"; content: string };
 const MAX_USER = 8;
 const erros: string[] = [];
-const OLA = "Oi! Me conta o problema que aconteceu no site: o que você tentou fazer e o que deu errado? Se quiser, pode anexar um print (não é obrigatório).";
+const OLA = "Oi! Posso tirar sua dúvida sobre como usar o Corte25 ou registrar um problema do site. O que aconteceu? Se for erro, pode anexar um print (não é obrigatório).";
 
 function info() {
   return {
@@ -172,17 +172,17 @@ export default function RelatarProblema() {
     <>
       {!open && (
         // Canto ESQUERDO para não cobrir a barra "Baixar" (que fica à direita).
-        // Aberto: "🐞 Relatar problema" com um X para recolher; recolhido: só o ícone (fica salvo no navegador).
+        // Aberto: "💬 Dúvidas?" com um X para recolher; recolhido: só o ícone (fica salvo no navegador).
         <div className="fixed bottom-3 left-3 z-40 flex h-10 items-center rounded-full border border-foreground/15 bg-surface/95 text-sm font-bold shadow-md backdrop-blur sm:bottom-5 sm:left-5">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            title="Relatar problema"
-            aria-label="Relatar problema no site"
+            title="Dúvidas? Fale com a gente"
+            aria-label="Dúvidas? Como usar e relatar problema"
             className={`flex h-full items-center gap-1.5 rounded-full hover:bg-foreground/5 ${compact ? "px-2.5" : "pl-3 pr-1.5"}`}
           >
-            <span aria-hidden>🐞</span>
-            {!compact && <span className="whitespace-nowrap">Relatar problema</span>}
+            <span aria-hidden>💬</span>
+            {!compact && <span className="whitespace-nowrap">Dúvidas?</span>}
           </button>
           {!compact && (
             <button
@@ -205,13 +205,16 @@ export default function RelatarProblema() {
       {open && (
         <div
           role="dialog"
-          aria-label="Relatar problema"
+          aria-label="Dúvidas e problemas"
           className="fixed inset-x-2 bottom-2 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-foreground/15 bg-surface shadow-2xl sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-foreground/10 bg-accent/15 px-4 py-2.5">
             <div>
-              <p className="font-black">🐞 Relatar problema</p>
-              <p className="text-[11px] text-foreground/60">Atendimento automático só para erros do site</p>
+              <p className="font-black">💬 Dúvidas?</p>
+              <p className="text-[11px] text-foreground/60">
+                Como usar e problemas do site ·{" "}
+                <a href="/como-usar" className="font-bold text-accent-ink underline">📘 Ver passo a passo</a>
+              </p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar" className="rounded-lg px-2 py-1 text-lg hover:bg-foreground/10">
               ✕

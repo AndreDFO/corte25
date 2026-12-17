@@ -80,7 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-foreground/10 py-6 text-center text-xs text-foreground/40">
           Corte25 · Edição de vídeo automatizada para o TikTok Shop ·{" "}
           <a href="/planos" className="underline">Planos</a> ·{" "}
-          <a href="/afiliados" className="underline">Seja afiliado</a>
+          <a href="/como-usar" className="underline">Como usar</a> · <a href="/afiliados" className="underline">Seja afiliado</a>
         </footer>
         <Suspense fallback={null}>
           <RelatarProblema />
