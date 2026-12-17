@@ -11,7 +11,7 @@ import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase-admin";
 // Na 1ª vez o servidor troca o token curto por um token da página que não vence e guarda em app_secrets.
 
 const GRAPH = "https://graph.facebook.com/v21.0";
-const PAGE_ID = (process.env.META_PAGE_ID || "1499673856568108").replace(/\D/g, "");
+export const PAGE_ID = (process.env.META_PAGE_ID || "1499673856568108").replace(/\D/g, "");
 const SITE = (process.env.SITE_URL || "https://corte25.com.br").replace(/\/+$/, "");
 
 type Post = {

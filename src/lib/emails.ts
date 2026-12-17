@@ -1,0 +1,139 @@
+import { createHmac } from "crypto";
+import nodemailer from "nodemailer";
+import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase-admin";
+import { SITE } from "@/lib/site";
+import { FREE_VIDEOS, PACKAGES } from "@/lib/pricing";
+
+// Agente de recuperação (pedido do Andre, 17/12): quem criou conta e ainda não comprou recebe
+// 3 e-mails curtos, 1, 3 e 7 dias depois do cadastro. Para na hora que a pessoa compra ou pede para sair.
+// Envio por SMTP (e-mail da Hostinger). Variáveis no Railway:
+//   SMTP_HOST (padrão smtp.hostinger.com), SMTP_PORT (padrão 465), SMTP_USER, SMTP_PASS, EMAIL_FROM (opcional)
+// Sem SMTP_USER/SMTP_PASS nada é enviado.
+
+const PAID = ["CONFIRMED", "RECEIVED"];
+const STEPS = [
+  { kind: "d1", minH: 24, maxH: 72 },
+  { kind: "d3", minH: 72, maxH: 144 },
+  { kind: "d7", minH: 168, maxH: 240 },
+] as const;
+
+export function smtpReady() {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+function transport() {
+  const port = Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.hostinger.com",
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+}
+
+const secret = () => process.env.ADMIN_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "corte25";
+export const optOutToken = (userId: string) => createHmac("sha256", secret()).update(`sair:${userId}`).digest("hex").slice(0, 24);
+const optOutUrl = (userId: string) => `${SITE}/api/email/sair?u=${userId}&t=${optOutToken(userId)}`;
+
+const utm = (kind: string) => `utm_source=email&utm_medium=recuperacao&utm_campaign=${kind}`;
+
+function layout(body: string, userId: string) {
+  return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#15150f;line-height:1.5">
+<p style="font-size:22px;font-weight:900;margin:0 0 12px">corte<span style="color:#8b7bff">25</span></p>
+${body}
+<p style="font-size:12px;color:#888;margin-top:28px">Você recebeu este e-mail porque criou uma conta no Corte25. <a href="${optOutUrl(userId)}" style="color:#888">Não quero mais receber</a>.</p>
+</div>`;
+}
+const btn = (href: string, txt: string) =>
+  `<p><a href="${href}" style="display:inline-block;background:#c8f135;color:#15150f;font-weight:900;text-decoration:none;padding:12px 22px;border-radius:12px">${txt}</a></p>`;
+
+function content(kind: string, name: string, userId: string) {
+  const oi = name ? `Oi, ${name.split(" ")[0]}!` : "Oi!";
+  const start = PACKAGES[0];
+  if (kind === "d1")
+    return {
+      subject: "Seus vídeos editados te esperando 🎬",
+      html: layout(
+        `<p>${oi} Obrigado por criar sua conta no Corte25.</p>
+<p>Você pode testar <b>${FREE_VIDEOS} vídeos grátis</b>, com todos os recursos: cortes nas pausas, legenda automática, texto na tela e música. Sobe seus clipes e o Corte25 edita tudo, já em 9:16 para o TikTok Shop.</p>
+${btn(`${SITE}/?${utm(kind)}#criar`, "Testar agora")}
+<p><b>Dica:</b> grave 3 começos diferentes (ganchos) para o mesmo produto. Assim você descobre qual prende mais.</p>`,
+        userId,
+      ),
+    };
+  if (kind === "d3")
+    return {
+      subject: "Qual gancho vende mais o seu produto?",
+      html: layout(
+        `<p>${oi} Quem vende no TikTok Shop sabe: o vídeo que vende nem sempre é o mais bonito, é o que prende nos primeiros segundos.</p>
+<p>Com o Corte25 você posta várias versões editadas do mesmo produto, cada uma com um gancho, ritmo e texto diferentes, e vê qual vende.</p>
+<p>Não sabe o que gravar? Na <b>Área Criadores</b> a IA monta o roteiro para o seu produto.</p>
+${btn(`${SITE}/criadores?${utm(kind)}`, "Montar meu roteiro")}`,
+        userId,
+      ),
+    };
+  return {
+    subject: `25 vídeos editados por ${start.price}`,
+    html: layout(
+      `<p>${oi} Passando para lembrar: o pacote para começar sai por <b>${start.price}</b> e entrega 25 vídeos editados (+2 grátis ao gerar 25 de uma vez), sem marca d'água.</p>
+<p>Pagamento por Pix, cartão ou boleto. Os vídeos entram na sua conta assim que o pagamento confirma.</p>
+${btn(`${SITE}/planos?${utm(kind)}`, "Ver planos")}
+<p>Tem dúvida? É só responder este e-mail.</p>`,
+      userId,
+    ),
+  };
+}
+
+let busy = false;
+export async function sendRecoveryEmails(opts: { dryRun?: boolean } = {}) {
+  if (busy || !supabaseConfigured()) return { ok: false, reason: "ocupado ou sem Supabase" };
+  if (!smtpReady() && !opts.dryRun) return { ok: false, reason: "SMTP_USER/SMTP_PASS não configurados" };
+  busy = true;
+  try {
+    const db = supabaseAdmin();
+    const since = new Date(Date.now() - 240 * 3600_000).toISOString();
+    const admins = (process.env.ADMIN_EMAILS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+    const [{ data: people }, { data: pays }, { data: sent }] = await Promise.all([
+      db.from("profiles").select("id, email, name, created_at, email_opt_out").gte("created_at", since).limit(2000),
+      db.from("payments").select("user_id, status").in("status", PAID).limit(20000),
+      db.from("email_log").select("user_id, kind").gte("sent_at", since).limit(20000),
+    ]);
+    const buyers = new Set((pays ?? []).map((p) => p.user_id));
+    const done = new Set((sent ?? []).map((s) => `${s.user_id}:${s.kind}`));
+    const plan: { id: string; email: string; name: string; kind: string }[] = [];
+    for (const p of people ?? []) {
+      if (!p.email || p.email_opt_out || buyers.has(p.id) || admins.includes(p.email.toLowerCase())) continue;
+      const ageH = (Date.now() - new Date(p.created_at).getTime()) / 3600_000;
+      const step = STEPS.find((s) => ageH >= s.minH && ageH < s.maxH);
+      if (step && !done.has(`${p.id}:${step.kind}`)) plan.push({ id: p.id, email: p.email, name: p.name || "", kind: step.kind });
+    }
+    if (opts.dryRun) return { ok: true, dryRun: true, enviaria: plan.map((x) => ({ kind: x.kind, email: x.email })) };
+    const t = transport();
+    const from = process.env.EMAIL_FROM || `Corte25 <${process.env.SMTP_USER}>`;
+    let ok = 0;
+    const errors: string[] = [];
+    for (const x of plan.slice(0, 50)) {
+      // Grava antes de enviar: se o envio falhar, não manda duas vezes.
+      const { error } = await db.from("email_log").insert({ user_id: x.id, kind: x.kind });
+      if (error) continue;
+      const c = content(x.kind, x.name, x.id);
+      try {
+        await t.sendMail({ from, to: x.email, subject: c.subject, html: c.html, headers: { "List-Unsubscribe": `<${optOutUrl(x.id)}>` } });
+        ok++;
+      } catch (e) {
+        errors.push((e as Error).message.slice(0, 120));
+      }
+    }
+    return { ok: true, enviados: ok, pendentes: plan.length, erros: errors };
+  } catch (e) {
+    console.warn("[emails]", (e as Error).message);
+    return { ok: false, reason: (e as Error).message };
+  } finally {
+    busy = false;
+  }
+}
+
+export function startRecoveryEmails() {
+  const t = setInterval(() => sendRecoveryEmails().catch(() => {}), 60 * 60_000);
+  t.unref?.();
+}
