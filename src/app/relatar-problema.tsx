@@ -211,10 +211,13 @@ export default function RelatarProblema() {
           <div className="flex items-center justify-between border-b border-foreground/10 bg-accent/15 px-4 py-2.5">
             <div>
               <p className="font-black">💬 Dúvidas?</p>
-              <p className="text-[11px] text-foreground/60">
-                Como usar e problemas do site ·{" "}
-                <a href="/como-usar" className="font-bold text-accent-ink underline">📘 Ver passo a passo</a>
-              </p>
+              <p className="text-[11px] text-foreground/60">Como usar e problemas do site</p>
+              <a
+                href="/como-usar"
+                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-dark"
+              >
+                📘 Ver passo a passo
+              </a>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar" className="rounded-lg px-2 py-1 text-lg hover:bg-foreground/10">
               ✕
