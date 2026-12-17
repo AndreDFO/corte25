@@ -17,8 +17,30 @@ const STEPS = [
   { kind: "d7", minH: 168, maxH: 240 },
 ] as const;
 
+// Railway (plano Hobby) bloqueia SMTP de saída: com BREVO_API_KEY o envio vai pela API HTTP do Brevo.
 export function smtpReady() {
-  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+  return Boolean(process.env.BREVO_API_KEY || (process.env.SMTP_USER && process.env.SMTP_PASS));
+}
+
+type Mail = { from: string; to: string; subject: string; html?: string; text?: string; headers?: Record<string, string> };
+function parseFrom(from: string) {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1].trim() || undefined, email: m[2].trim() } : { email: from.trim() };
+}
+async function sendMail(m: Mail): Promise<{ messageId: string }> {
+  const key = process.env.BREVO_API_KEY;
+  if (key) {
+    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ sender: parseFrom(m.from), to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text, headers: m.headers }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const j = (await r.json().catch(() => ({}))) as { messageId?: string; message?: string };
+    if (!r.ok) throw new Error(`Brevo ${r.status}: ${j.message || "erro"}`);
+    return { messageId: String(j.messageId || "") };
+  }
+  return transport().sendMail(m);
 }
 
 function transport() {
@@ -28,6 +50,9 @@ function transport() {
     port,
     secure: port === 465,
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 20_000,
   });
 }
 
@@ -87,7 +112,7 @@ ${btn(`${SITE}/planos?${utm(kind)}`, "Ver planos")}
 let busy = false;
 export async function sendRecoveryEmails(opts: { dryRun?: boolean } = {}) {
   if (busy || !supabaseConfigured()) return { ok: false, reason: "ocupado ou sem Supabase" };
-  if (!smtpReady() && !opts.dryRun) return { ok: false, reason: "SMTP_USER/SMTP_PASS não configurados" };
+  if (!smtpReady() && !opts.dryRun) return { ok: false, reason: "BREVO_API_KEY (ou SMTP_USER/SMTP_PASS) não configurados" };
   busy = true;
   try {
     const db = supabaseAdmin();
@@ -108,7 +133,6 @@ export async function sendRecoveryEmails(opts: { dryRun?: boolean } = {}) {
       if (step && !done.has(`${p.id}:${step.kind}`)) plan.push({ id: p.id, email: p.email, name: p.name || "", kind: step.kind });
     }
     if (opts.dryRun) return { ok: true, dryRun: true, enviaria: plan.map((x) => ({ kind: x.kind, email: x.email })) };
-    const t = transport();
     const from = process.env.EMAIL_FROM || `Corte25 <${process.env.SMTP_USER}>`;
     let ok = 0;
     const errors: string[] = [];
@@ -118,7 +142,7 @@ export async function sendRecoveryEmails(opts: { dryRun?: boolean } = {}) {
       if (error) continue;
       const c = content(x.kind, x.name, x.id);
       try {
-        await t.sendMail({ from, to: x.email, subject: c.subject, html: c.html, headers: { "List-Unsubscribe": `<${optOutUrl(x.id)}>` } });
+        await sendMail({ from, to: x.email, subject: c.subject, html: c.html, headers: { "List-Unsubscribe": `<${optOutUrl(x.id)}>` } });
         ok++;
       } catch (e) {
         errors.push((e as Error).message.slice(0, 120));
@@ -142,14 +166,14 @@ export function startRecoveryEmails() {
 // Um destinatário por vez, só texto, com limite diário para nunca virar envio em massa.
 const avulsos: number[] = [];
 export async function sendOneEmail(to: string, subject: string, text: string) {
-  if (!smtpReady()) throw new Error("SMTP não configurado no Railway.");
+  if (!smtpReady()) throw new Error("Envio de e-mail não configurado no Railway (BREVO_API_KEY).");
   if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) throw new Error("E-mail do destinatário inválido.");
   if (!subject.trim() || !text.trim()) throw new Error("Falta assunto ou texto.");
   const now = Date.now();
   while (avulsos.length && now - avulsos[0] > 24 * 3600_000) avulsos.shift();
   if (avulsos.length >= 20) throw new Error("Limite de 20 e-mails avulsos por dia.");
   const from = process.env.EMAIL_FROM || `Corte25 <${process.env.SMTP_USER}>`;
-  const info = await transport().sendMail({ from, to, subject: subject.slice(0, 200), text: text.slice(0, 5000) });
+  const info = await sendMail({ from, to, subject: subject.slice(0, 200), text: text.slice(0, 5000) });
   avulsos.push(now);
   return { id: info.messageId };
 }
