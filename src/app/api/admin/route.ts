@@ -15,7 +15,7 @@ function respond(req: Request, given: string, volta: string) {
       secure: (req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "")) === "https",
       sameSite: "lax",
       path: "/",
-      maxAge: to === "/admin" ? 60 * 60 * 12 : 60 * 60 * 24 * 30,
+      maxAge: 60 * 60 * 24 * 365, // 1 ano: as rotinas automáticas usam este navegador (a conta do dono também precisa estar logada)
     });
   return res;
 }
