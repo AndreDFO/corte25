@@ -47,7 +47,9 @@ type Comment = { id: string; text?: string; username?: string; timestamp?: strin
 
 let busy = false;
 export async function runAtendente() {
-  if (busy || !supabaseConfigured() || !process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "ocupado, sem Supabase ou sem IA" };
+  if (busy) return { ok: false, reason: "ocupado (já está rodando)" };
+  if (!supabaseConfigured()) return { ok: false, reason: "sem Supabase" };
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return { ok: false, reason: "sem chave da IA" };
   busy = true;
   const out = { comentarios: 0, dms: 0, pulados: 0, erros: [] as string[] };
   try {
