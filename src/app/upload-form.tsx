@@ -355,7 +355,7 @@ export default function UploadForm() {
         </div>
       ) : (
         <Link href="/criadores" className="-mb-1 rounded-lg bg-accent/10 px-3 py-1.5 text-center text-xs font-semibold text-accent-ink hover:bg-accent/15">
-          🎬 Não sabe o que gravar? <u>Crie seu roteiro grátis</u>
+          🎬 Não sabe o que gravar? <u>Roteiro com IA</u> (VIP e clientes)
         </Link>
       )}
 

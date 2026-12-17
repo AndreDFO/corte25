@@ -18,7 +18,7 @@ const BLOCOS: { key: BlocoKey; titulo: string; letra: string; cor: string; dica:
   { key: "ctas", titulo: "CTAs", letra: "CTA", cor: "var(--color-accent-ink)", dica: "Chamada para o carrinho" },
 ];
 
-type Info = { logado: boolean; precisaLogin?: boolean; plano: "anon" | "conta" | "vip"; restantes: number; limite: number };
+type Info = { logado: boolean; precisaLogin?: boolean; precisaPagar?: boolean; plano: "anon" | "gratis" | "conta" | "vip"; restantes: number; limite: number };
 
 function planoTexto(p: Plano) {
   const linhas = [`PLANO DE GRAVAÇÃO · ${p.produto}`, p.resumo, ""];
@@ -87,6 +87,7 @@ export default function Criadores() {
       } catch {}
       return router.push("/entrar?volta=/criadores");
     }
+    if (info?.precisaPagar) return router.push("/planos");
     if (produto.trim().length < 3 && !link.trim()) return setErro("Escreva o produto que você quer vender ou cole o link dele.");
     setLoading(true);
     try {
@@ -97,6 +98,7 @@ export default function Criadores() {
       });
       const j = await r.json().catch(() => ({}));
       if (r.status === 401 && j.login) return router.push("/entrar?volta=/criadores");
+      if (r.status === 402 && j.pagar) return router.push("/planos");
       if (!r.ok || !j.plano) throw new Error(j.error || "Não deu para criar o plano agora. Tente de novo.");
       setPlano(j.plano);
       savePlano(j.plano);
@@ -129,7 +131,7 @@ export default function Criadores() {
         <section>
           <p className="mb-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-white shadow-sm">🎬 Área dos criadores</span>
-            <span className="text-xs font-semibold text-foreground/50">grátis</span>
+            <span className="text-xs font-semibold text-foreground/50">para VIP e clientes</span>
           </p>
           <h1 className="text-[28px] font-black leading-[1.05] tracking-tight sm:text-[38px]">
             Não sabe o que gravar?{" "}
@@ -198,7 +200,7 @@ export default function Criadores() {
             disabled={loading}
             className="rounded-xl bg-accent px-5 py-3 text-base font-black text-white shadow-[4px_4px_0_0_var(--brand)] transition hover:translate-y-[-1px] disabled:opacity-60"
           >
-            {loading ? "Montando seu plano... (uns 30 s)" : info?.precisaLogin ? "Entrar e criar meu plano" : "Criar meu plano de gravação"}
+            {loading ? "Montando seu plano... (uns 30 s)" : info?.precisaLogin ? "Entrar e criar meu plano" : info?.precisaPagar ? "Ver planos para liberar" : "Criar meu plano de gravação"}
           </button>
           {erro && (
             <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-700">
@@ -208,16 +210,24 @@ export default function Criadores() {
           <p className="text-center text-xs text-foreground/50">
             {info?.precisaLogin ? (
               <>
-                Grátis para quem tem conta (5 planos por dia).{" "}
+                Para quem é VIP ou já comprou vídeos.{" "}
                 <Link href="/entrar?volta=/criadores" className="font-semibold underline">
-                  Entrar ou criar conta
+                  Entrar
+                </Link>
+                .
+              </>
+            ) : info?.precisaPagar ? (
+              <>
+                Liberado para quem é VIP ou já comprou vídeos.{" "}
+                <Link href="/planos" className="font-semibold underline">
+                  Ver planos
                 </Link>
                 .
               </>
             ) : info ? (
               `Você ainda pode criar ${info.restantes} plano${info.restantes === 1 ? "" : "s"} hoje.`
             ) : (
-              "Grátis, com limite por dia."
+              "Para VIP e clientes, com limite por dia."
             )}{" "}
             Se o link não abrir, usamos só o que você escreveu.
           </p>
