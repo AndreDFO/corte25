@@ -2,12 +2,6 @@
 // Discurso: edição de vídeo automatizada para vendas no TikTok Shop. Nunca falar em "multiplicar" vídeos.
 export const PASSOS: { titulo: string; texto: string; dicas: string[] }[] = [
   {
-    titulo: "Planeje (opcional, mas ajuda muito)",
-    texto:
-      "Na Área Criadores, escreva o produto ou cole o link. A IA monta o roteiro completo: 3 ganchos, 3 corpos e 3 chamadas, com a fala, o enquadramento e um teleprompter para ler enquanto grava.",
-    dicas: ["Precisa estar logado.", "Tem a opção \"Sem aparecer\": só o produto na tela e a sua narração."],
-  },
-  {
     titulo: "Grave as partes curtas",
     texto:
       "Grave em pé (vertical, 9:16) três tipos de trecho: ganchos de 2 a 4 segundos (o começo que prende), corpos de 8 a 15 segundos (mostra o produto e o benefício) e chamadas (CTA) de 2 a 4 segundos (manda clicar no carrinho).",
@@ -15,6 +9,7 @@ export const PASSOS: { titulo: string; texto: string; dicas: string[] }[] = [
       "Cada gancho com um início diferente: dor, curiosidade ou o produto em uso.",
       "Luz de frente (janela ou ring light), celular parado e som sem barulho de fundo.",
       "Pode gravar só 1 de cada para começar, mas com 3 de cada saem mais vídeos diferentes.",
+      "Quem é VIP ou já comprou vídeos pode usar a Área Criadores: a IA monta o roteiro com a fala e o enquadramento.",
     ],
   },
   {
@@ -45,7 +40,7 @@ export const PASSOS: { titulo: string; texto: string; dicas: string[] }[] = [
 
 export const FAQ: [string, string][] = [
   ["Como funciona o teste grátis?", "Você gera 2 vídeos com marca d'água, com todos os recursos VIP liberados. É 1 teste por pessoa e não precisa de cartão."],
-  ["Preciso aparecer no vídeo?", "Não. Dá para gravar só o produto e narrar. Na Área Criadores escolha \"Sem aparecer\" e a IA monta o roteiro assim."],
+  ["Preciso aparecer no vídeo?", "Não. Dá para gravar só o produto na tela e narrar por cima, ou usar a narração pelo microfone do site (recurso VIP)."],
   ["Quanto tempo os vídeos ficam guardados?", "24 horas. Depois disso são apagados, então baixe assim que ficarem prontos."],
   ["Como pago e uso os créditos?", "Você compra vídeos avulsos ou um plano mensal por Pix ou boleto. O saldo aparece no topo do site e é descontado ao gerar."],
   ["O que o VIP inclui?", "Legenda automática, textos no vídeo, cortar partes sem som, narração pelo microfone, música e transição suave, além de 25 vídeos + 2 grátis por mês."],
@@ -58,5 +53,5 @@ export const FAQ: [string, string][] = [
 export function guiaTexto() {
   const p = PASSOS.map((s, i) => `${i + 1}. ${s.titulo}: ${s.texto} ${s.dicas.join(" ")}`).join("\n");
   const f = FAQ.map(([q, a]) => `P: ${q}\nR: ${a}`).join("\n");
-  return `PASSO A PASSO\n${p}\n\nPERGUNTAS FREQUENTES\n${f}\n\nPáginas: página inicial (gerar vídeos), /criadores (roteiro com IA), /meus-videos, /planos (preços), /afiliados (indique e ganhe), /como-usar (este guia).`;
+  return `PASSO A PASSO\n${p}\n\nPERGUNTAS FREQUENTES\n${f}\n\nPáginas: página inicial (gerar vídeos), /criadores (roteiro com IA, só para VIP ou quem já comprou vídeos), /meus-videos, /planos (preços), /afiliados (indique e ganhe), /como-usar (este guia).`;
 }

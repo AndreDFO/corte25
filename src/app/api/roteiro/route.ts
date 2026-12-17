@@ -1,16 +1,16 @@
 import { connection } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { vipAllowance } from "@/lib/vip";
-import { supabaseConfigured } from "@/lib/supabase-admin";
+import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase-admin";
 import { ipKey, rateLimited } from "@/lib/support";
 import { MAX_PRODUCT_CHARS, generatePlano } from "@/lib/roteiro";
 
 // Área "Criadores": gera o plano de gravação (roteiro 3x3x3 e o resto) com a IA.
-// Grátis, mas SÓ COM LOGIN (escolha do Andre, 23/11), com limites para o custo da IA (cada plano custa centavos):
-// com login: 5 por dia; VIP ou assinante: 30 por dia. Sem Supabase (modo de teste local) libera 2 por dia por IP.
+// SÓ PARA QUEM PAGOU (escolha do Andre, 17/12: a IA custa e não dá para deixar grátis para todo mundo):
+// conta sem compra: 0; quem já comprou vídeos: 5 por dia; VIP ou assinante: 30 por dia. Sem Supabase (modo de teste local) libera 2 por dia por IP.
 // Mais um teto por IP (10/dia) e um teto geral do site por dia (ROTEIRO_LIMITE_DIA, padrão 500).
 const DAY = 24 * 3600_000;
-const LIMITS = { anon: 2, conta: 5, vip: 30 };
+const LIMITS = { anon: 2, gratis: 0, conta: 5, vip: 30 };
 // Exige conta só quando o login existe (no PC de teste, sem Supabase, não dá para entrar).
 const loginRequired = () => supabaseConfigured();
 const PER_IP = 10;
@@ -29,12 +29,23 @@ function mark(key: string) {
   uses.set(key, [...(uses.get(key) || []), Date.now()]);
 }
 
+// Já pagou alguma compra (avulsa ou plano)?
+async function hasPaid(userId: string) {
+  if (!supabaseConfigured()) return true;
+  const { count } = await supabaseAdmin()
+    .from("payments")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .in("status", ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"]);
+  return Boolean(count);
+}
+
 async function who(req: Request) {
   const user = await currentUser().catch(() => null);
   let tier: Tier = "anon";
   if (user) {
     const a = await vipAllowance(user).catch(() => null);
-    tier = a?.vip || a?.subscriber ? "vip" : "conta";
+    tier = a?.vip || a?.subscriber ? "vip" : (await hasPaid(user.id)) ? "conta" : "gratis";
   }
   const ip = ipKey(req);
   const key = user ? `u:${user.id}` : `ip:${ip}`;
@@ -44,7 +55,7 @@ async function who(req: Request) {
 export async function GET(req: Request) {
   await connection();
   const w = await who(req);
-  return Response.json({ logado: Boolean(w.user), precisaLogin: !w.user && loginRequired(), plano: w.tier, restantes: w.left, limite: LIMITS[w.tier] }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ logado: Boolean(w.user), precisaLogin: !w.user && loginRequired(), precisaPagar: w.tier === "gratis", plano: w.tier, restantes: w.left, limite: LIMITS[w.tier] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -64,7 +75,9 @@ export async function POST(req: Request) {
 
   const w = await who(req);
   if (!w.user && loginRequired())
-    return Response.json({ error: "Entre na sua conta (é grátis) para criar seu plano de gravação.", login: true }, { status: 401 });
+    return Response.json({ error: "Entre na sua conta para criar seu plano de gravação. A Área Criadores é para quem é VIP ou tem plano.", login: true }, { status: 401 });
+  if (w.tier === "gratis")
+    return Response.json({ error: "A Área Criadores é para quem é VIP ou já comprou vídeos. Veja os planos para liberar.", pagar: true }, { status: 402 });
   if (w.left <= 0) {
     const msg =
       w.tier === "anon"
