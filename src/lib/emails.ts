@@ -137,3 +137,19 @@ export function startRecoveryEmails() {
   const t = setInterval(() => sendRecoveryEmails().catch(() => {}), 60 * 60_000);
   t.unref?.();
 }
+
+// Envio avulso pelo remetente do site (ex.: proposta de parceria escrita e aprovada pelo Andre).
+// Um destinatário por vez, só texto, com limite diário para nunca virar envio em massa.
+const avulsos: number[] = [];
+export async function sendOneEmail(to: string, subject: string, text: string) {
+  if (!smtpReady()) throw new Error("SMTP não configurado no Railway.");
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) throw new Error("E-mail do destinatário inválido.");
+  if (!subject.trim() || !text.trim()) throw new Error("Falta assunto ou texto.");
+  const now = Date.now();
+  while (avulsos.length && now - avulsos[0] > 24 * 3600_000) avulsos.shift();
+  if (avulsos.length >= 20) throw new Error("Limite de 20 e-mails avulsos por dia.");
+  const from = process.env.EMAIL_FROM || `Corte25 <${process.env.SMTP_USER}>`;
+  const info = await transport().sendMail({ from, to, subject: subject.slice(0, 200), text: text.slice(0, 5000) });
+  avulsos.push(now);
+  return { id: info.messageId };
+}
