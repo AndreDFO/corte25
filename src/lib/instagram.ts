@@ -11,7 +11,7 @@ import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase-admin";
 // Na 1ª vez o servidor troca o token curto por um token da página que não vence e guarda em app_secrets.
 
 const GRAPH = "https://graph.facebook.com/v21.0";
-const PAGE_ID = (process.env.META_PAGE_ID || "61597870580826").replace(/\D/g, "");
+const PAGE_ID = (process.env.META_PAGE_ID || "1499673856568108").replace(/\D/g, "");
 const SITE = (process.env.SITE_URL || "https://corte25.com.br").replace(/\/+$/, "");
 
 type Post = {
@@ -25,7 +25,7 @@ type Post = {
   attempts: number;
 };
 
-async function graph(path: string, params: Record<string, string>, method: "GET" | "POST" = "GET") {
+export async function graph(path: string, params: Record<string, string>, method: "GET" | "POST" = "GET") {
   const qs = new URLSearchParams(params).toString();
   const r = await fetch(`${GRAPH}/${path}${method === "GET" ? `?${qs}` : ""}`, {
     method,
@@ -45,13 +45,29 @@ async function setSecret(key: string, value: string) {
 }
 
 // Token da página + id do Instagram ligado a ela. Troca o token curto na 1ª vez (ou quando o guardado falha).
+// Se o META_USER_TOKEN do Railway mudou (ex.: token novo com mais permissões), troca de novo;
+// se essa troca falhar (token curto já vencido), segue com o token guardado.
 export async function instagramAuth(force = false): Promise<{ token: string; igId: string }> {
-  let token = force ? null : await getSecret("ig_page_token");
-  let igId = force ? null : await getSecret("ig_user_id");
-  if (token && igId) return { token, igId };
+  const userToken = (process.env.META_USER_TOKEN || "").trim();
+  const tag = userToken.slice(-12);
+  const storedToken = await getSecret("ig_page_token");
+  const storedIg = await getSecret("ig_user_id");
+  const changed = Boolean(userToken) && (await getSecret("ig_user_token_tag")) !== tag;
+  if (!force && !changed && storedToken && storedIg) return { token: storedToken, igId: storedIg };
+  try {
+    return await exchange(userToken, tag);
+  } catch (e) {
+    if (!force && storedToken && storedIg) {
+      await setSecret("ig_user_token_tag", tag); // não tenta de novo a cada volta com o mesmo token vencido
+      return { token: storedToken, igId: storedIg };
+    }
+    throw e;
+  }
+}
+
+async function exchange(userToken: string, tag: string) {
   const appId = process.env.META_APP_ID || "";
   const secret = process.env.META_APP_SECRET || "";
-  const userToken = (process.env.META_USER_TOKEN || "").trim();
   if (!appId || !secret || !userToken) throw new Error("Faltam META_APP_ID, META_APP_SECRET ou META_USER_TOKEN no Railway.");
   const long = await graph("oauth/access_token", {
     grant_type: "fb_exchange_token",
@@ -60,12 +76,13 @@ export async function instagramAuth(force = false): Promise<{ token: string; igI
     fb_exchange_token: userToken,
   });
   const page = await graph(PAGE_ID, { fields: "access_token,instagram_business_account", access_token: String(long.access_token) });
-  token = String(page.access_token || "");
-  igId = String((page.instagram_business_account as { id?: string } | undefined)?.id || "");
+  const token = String(page.access_token || "");
+  const igId = String((page.instagram_business_account as { id?: string } | undefined)?.id || "");
   if (!token) throw new Error("A Meta não devolveu o token da página Corte25 (o usuário administra a página?).");
   if (!igId) throw new Error("A página Corte25 não tem Instagram profissional ligado.");
   await setSecret("ig_page_token", token);
   await setSecret("ig_user_id", igId);
+  await setSecret("ig_user_token_tag", tag);
   return { token, igId };
 }
 
@@ -142,4 +159,9 @@ export async function publishDue() {
 export function startInstagramPublisher() {
   const t = setInterval(() => publishDue().catch(() => {}), 2 * 60_000);
   t.unref?.();
+  // Métricas a cada hora (stories só têm dados por 24 h).
+  const m = setInterval(() => {
+    import("./instagram-metrics").then((x) => x.collectInstagramMetrics()).catch(() => {});
+  }, 60 * 60_000);
+  m.unref?.();
 }
