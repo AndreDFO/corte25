@@ -2,6 +2,7 @@
 import { listLeads } from "./leads";
 import { AFFILIATE_PERCENT, CATALOG, type ProductId } from "./pricing";
 import { supabaseAdmin } from "./supabase-admin";
+import { getStatsSince } from "./stats-since";
 
 const PAID = ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"];
 export const dayBR = (iso: string | Date) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -23,7 +24,10 @@ export async function buildReport(deRaw: string, ateRaw: string, now = new Date(
   const today = dayBR(now);
   const ate = isDay(ateRaw) ? ateRaw : today;
   const de = isDay(deRaw) ? deRaw : `${today.slice(0, 7)}-01`;
-  const from = new Date(`${de}T00:00:00-03:00`).toISOString();
+  const since = await getStatsSince();
+  const from0 = new Date(`${de}T00:00:00-03:00`).toISOString();
+  // Depois de "Zerar contadores", o relatório ignora o que veio antes.
+  const from = since && new Date(since).toISOString() > from0 ? new Date(since).toISOString() : from0;
   const to = new Date(`${ate}T23:59:59.999-03:00`).toISOString();
   const inRange = (iso: string) => iso >= from && iso <= to;
   const db = supabaseAdmin();
