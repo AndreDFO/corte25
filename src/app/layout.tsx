@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HeaderAccount, HeaderAccountFallback } from "./header-account";
 import RefBanner from "./ref-banner";
+import PromoBanner from "./promo-banner";
 import InAppBanner from "./in-app-banner";
 import HomeLink from "./home-link";
 import RelatarProblema from "./relatar-problema";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <InAppBanner />
         <RefBanner />
+        <PromoBanner />
         <header className="border-b border-foreground/10 bg-surface/70 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-3 py-2 sm:h-16 sm:flex-row sm:justify-between sm:gap-2 sm:px-5 sm:py-0">
             <Link href="/" aria-label="Corte25, página inicial" className="shrink-0">

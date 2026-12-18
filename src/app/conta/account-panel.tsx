@@ -3,7 +3,8 @@
 import { trackPixel } from "@/lib/meta-pixel";
 import Link from "next/link";
 import PlanPicker from "../plan-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PROMO, promoActive } from "@/lib/promo";
 import { AFFILIATE_LATER_PERCENT, AFFILIATE_MAX_PURCHASES, CATALOG, PACKAGES, REFERRAL_DISCOUNT, SUBSCRIBER_VIP_VIDEOS, SUBSCRIPTION_OPTIONS, VIP_PRICE, brl, describeVipFeatures, includesVip, discounted, type ProductId } from "@/lib/pricing";
 
 type Payment = { id: string; product: string; value: number; status: string; created_at: string };
@@ -51,8 +52,9 @@ export default function AccountPanel(p: {
     ...SUBSCRIPTION_OPTIONS.map((x) => ({ id: x.id, label: `Assinatura ${(x.credits * 25).toLocaleString("pt-BR")} vídeos/mês`, value: CATALOG[x.id as ProductId].value })),
     ...PACKAGES.map((x) => ({ id: `pacote-${x.credits}`, label: `Avulso ${(x.credits * 25).toLocaleString("pt-BR")} vídeos`, value: x.value })),
   ];
-  const [couponOpen, setCouponOpen] = useState(false);
-  const [couponInput, setCouponInput] = useState("");
+  // Campanha GANHE25: o cupom já vem preenchido e aberto (a pessoa só confere e paga).
+  const [couponOpen, setCouponOpen] = useState(p.paymentsOn && promoActive());
+  const [couponInput, setCouponInput] = useState(p.paymentsOn && promoActive() ? PROMO.code : "");
   const [coupon, setCoupon] = useState<{ code: string; msg: string; price: string; full: string | null; product: string } | null>(null);
   const [couponErr, setCouponErr] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
@@ -132,7 +134,15 @@ export default function AccountPanel(p: {
     setChosen(id);
     // Cupom aplicado vale para o pacote escolhido: refaz a conta ao trocar.
     if (coupon) applyCoupon(id, coupon.code);
+    else if (couponInput === PROMO.code) applyCoupon(id, PROMO.code);
   }
+  // Veio de /planos já com um pacote escolhido: aplica o cupom da campanha uma vez.
+  useEffect(() => {
+    if (!p.buy || !p.paymentsOn || !promoActive()) return;
+    const t = setTimeout(() => applyCoupon(p.buy as ProductId, PROMO.code), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
+  }, []);
 
   async function saveWallet() {
     const res = await fetch("/api/conta/afiliado", {
