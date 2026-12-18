@@ -2,6 +2,7 @@
 import { listLeads } from "./leads";
 import { CATALOG, type ProductId } from "./pricing";
 import { supabaseAdmin } from "./supabase-admin";
+import { getStatsSince } from "./stats-since";
 
 const PAID = ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"];
 // Dia no horário de Brasília (AAAA-MM-DD).
@@ -9,12 +10,14 @@ const dayBR = (iso: string | Date) => new Date(iso).toLocaleDateString("sv-SE", 
 
 export async function adminStats(now: number) {
   const db = supabaseAdmin();
-  const [{ data: pays }, { count: accounts }, leads, { data: used }] = await Promise.all([
-    db.from("payments").select("product, value, status, created_at"),
-    db.from("profiles").select("id", { count: "exact", head: true }),
+  const since = (await getStatsSince()) || "1970-01-01T00:00:00Z";
+  const [{ data: pays }, { count: accounts }, allLeads, { data: used }] = await Promise.all([
+    db.from("payments").select("product, value, status, created_at").gte("created_at", since),
+    db.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since),
     listLeads().catch(() => []),
-    db.from("credit_ledger").select("delta").lt("delta", 0),
+    db.from("credit_ledger").select("delta").lt("delta", 0).gte("created_at", since),
   ]);
+  const leads = allLeads.filter((l) => new Date(l.createdAt).toISOString() >= new Date(since).toISOString());
   const today = dayBR(new Date(now));
   const month = today.slice(0, 7);
   const weekAgo = now - 7 * 864e5;

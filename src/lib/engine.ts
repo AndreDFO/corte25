@@ -832,6 +832,26 @@ async function processJob(id: string) {
             err = err2;
           }
         }
+        // FFmpeg morto pelo sistema (código null, geralmente falta de memória com vários vídeos ao mesmo tempo):
+        // tenta o mesmo vídeo mais uma vez antes de dar como falho (caso do vídeo 19 em 17/12).
+        if (/código null/.test(String((err as Error)?.message)) && !cancelled.has(id)) {
+          console.error(`[job ${id}] vídeo ${i + 1} interrompido pelo sistema, tentando de novo:`, err);
+          await new Promise((r) => setTimeout(r, 3000));
+          try {
+            await renderVariation(
+              { ...job, captions: keep("textos", i) && job.captions, autoCaptions: keep("legenda", i) && job.autoCaptions },
+              dir,
+              v,
+              recipes[i],
+              keep("musica", i) ? music : undefined,
+              keep("legenda", i) ? speech : null,
+            );
+            await queueUpdate(i, { status: "done" });
+            continue;
+          } catch (err2) {
+            err = err2;
+          }
+        }
         // Falhou com a legenda automática: refaz na hora sem ela (o vídeo sai e o crédito dele volta).
         if (keep("legenda", i) && job.autoCaptions && speech && !cancelled.has(id)) {
           console.error(`[job ${id}] vídeo ${i + 1} falhou com legenda, refazendo sem:`, err);
