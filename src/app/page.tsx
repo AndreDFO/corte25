@@ -28,14 +28,14 @@ export default function Home() {
             <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-white shadow-sm">Para vendedores do TikTok Shop</span>
           </p>
           <h1 className="text-[30px] sm:text-[42px] font-black leading-[1.05] tracking-tight">
-            Grave 3 ganchos, 3 corpos e 3 CTAs.
+            Você grava, o Corte25 edita.
             <br />
             Receba{" "}
             <span className="inline-block -rotate-2 rounded-xl bg-brand px-3 text-on-brand shadow-[4px_4px_0_0_var(--accent)]">
               25 vídeos
             </span>{" "}
-            e ganhe mais{" "}
-            <span className="text-accent-ink">2 totalmente grátis</span>.
+            prontos com legenda, cortes e música, e ganhe mais{" "}
+            <span className="text-accent-ink">2 grátis</span>.
           </h1>
           <a
             href="#criar"
