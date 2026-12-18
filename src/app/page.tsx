@@ -11,7 +11,7 @@ const JSON_LD = {
   operatingSystem: "Web",
   inLanguage: "pt-BR",
   description:
-    "Grave 3 ganchos, 3 corpos e 3 CTAs e receba 25 vídeos + 2 grátis prontos para vender no TikTok Shop.",
+    "Edição de vídeo automatizada para vendas no TikTok Shop: legenda, cortes, textos e música no automático.",
   offers: { "@type": "Offer", price: "7.99", priceCurrency: "BRL" },
 };
 
