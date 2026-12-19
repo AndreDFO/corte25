@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 const TER = [
-  ["🎣", "1 gancho", "3 a 8 segundos chamando atenção: \"Olha o que esse produto faz\"."],
+  ["🎣", "2 ganchos", "3 a 8 segundos cada, chamando atenção de jeitos diferentes: \"Olha o que esse produto faz\"."],
   ["📦", "1 corpo", "5 a 15 segundos mostrando o produto funcionando."],
   ["👉", "1 chamada", "3 a 8 segundos: \"Clica no carrinho\" ou \"Link aqui embaixo\"."],
 ];
@@ -49,7 +49,7 @@ export default function Page() {
       />
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10">
-        <p className="text-sm font-bold">Antes de testar, grave no celular 3 clipes curtos do seu produto:</p>
+        <p className="text-sm font-bold">Antes de testar, grave no celular 4 clipes curtos do seu produto:</p>
         <ul className="grid gap-2 sm:grid-cols-3">
           {TER.map(([e, t, d]) => (
             <li key={t} className="rounded-xl bg-foreground/5 p-3">

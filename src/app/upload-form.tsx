@@ -1,6 +1,7 @@
 "use client";
 
 import { trackPixel } from "@/lib/meta-pixel";
+import { marcarFunil } from "@/lib/funil-client";
 import { useRouter } from "next/navigation";
 import PlanPicker from "./plan-picker";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import Link from "next/link";
 import type { Plano } from "@/lib/roteiro";
 import { limpaFala } from "@/lib/fala";
 import { FORM_TO_PLANO, ROTEIRO_EVENT, loadPlano, savePlano } from "@/lib/roteiro-store";
-import { BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, PACKAGES, SUBSCRIPTION_OPTIONS, VIDEO_CHOICES, VIDEOS_PER_LOT, bonusFor, clipsToReach, comboCount, MIX_RULE, mixOk } from "@/lib/pricing";
+import { BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, PACKAGES, SUBSCRIPTION_OPTIONS, VIDEO_CHOICES, VIDEOS_PER_LOT, bonusFor, clipsToReach, comboCount, MIX_RULE, MIX_RULE_FREE, mixOk } from "@/lib/pricing";
 
 function clientId() {
   try {
@@ -186,7 +187,7 @@ export default function UploadForm() {
     if (next === "free") setClips((c) => ({ hooks: c.hooks.slice(0, FREE_MAX_PER_BLOCK), bodies: c.bodies.slice(0, FREE_MAX_PER_BLOCK), ctas: c.ctas.slice(0, FREE_MAX_PER_BLOCK) }));
   }
   const total = comboCount(clips.hooks.length, clips.bodies.length, clips.ctas.length);
-  const mixed = mixOk(clips.hooks.length, clips.bodies.length, clips.ctas.length);
+  const mixed = mixOk(clips.hooks.length, clips.bodies.length, clips.ctas.length, plan === "free");
   // Nunca gerar vídeo repetido (pedido do Andre, 22/11): cada vídeo é uma combinação diferente.
   // Só ficam liberadas as quantidades que cabem nas combinações; se a escolhida não cabe, usa a maior que cabe.
   const fits = (VIDEO_CHOICES as readonly number[]).filter((n) => n <= total);
@@ -202,6 +203,7 @@ export default function UploadForm() {
   function add(key: BlockKey, list: FileList | null) {
     if (!list) return;
     const added = Array.from(list).filter(isVideo);
+    if (added.length) marcarFunil("primeiro_clipe");
     setClips((c) => ({ ...c, [key]: [...c[key], ...added].slice(0, maxPer) }));
   }
 
@@ -213,12 +215,18 @@ export default function UploadForm() {
     e.preventDefault();
     setError("");
     setDoneId("");
-    if (!mixed) return setError(MIX_RULE);
+    marcarFunil("tentou_enviar");
+    if (!mixed) {
+      marcarFunil("erro_mistura");
+      return setError(plan === "free" ? MIX_RULE_FREE : MIX_RULE);
+    }
     if ((plan === "full" ? videos : FREE_VIDEOS) > total)
       return setError(`Seus vídeos dão só ${total} combinações diferentes. Suba mais vídeos ou escolha menos vídeos para não repetir.`);
     if (canMusic && track === "busca" && !picked) return setError("Escolha uma música da busca (botão Usar) ou mude para Sem música.");
-    if (plan === "free" && whatsapp.replace(/\D/g, "").length < 10)
+    if (plan === "free" && whatsapp.replace(/\D/g, "").length < 10) {
+      marcarFunil("erro_whatsapp");
       return setError("Informe seu WhatsApp com DDD para fazer o teste grátis.");
+    }
     const fd = new FormData();
     fd.append("product", product);
     fd.append("details", details);
@@ -271,7 +279,10 @@ export default function UploadForm() {
         }
         if (xhr.status >= 400) throw new Error(res.error || "Erro no envio");
         rememberJob({ id: res.id, product, createdAt: new Date().toISOString() });
-        if (plan === "free") trackPixel("StartTrial", { currency: "BRL", value: 0 });
+        if (plan === "free") {
+          trackPixel("StartTrial", { currency: "BRL", value: 0 });
+          marcarFunil("teste_enviado");
+        }
         if (tab && !tab.closed) {
           tab.location.href = `/tarefa/${res.id}`;
           setProgress(null);
@@ -279,6 +290,7 @@ export default function UploadForm() {
         } else router.push(`/tarefa/${res.id}`);
       } catch (err) {
         closeTab();
+        marcarFunil("erro_envio");
         setError((err as Error).message);
         setProgress(null);
       }
@@ -458,7 +470,9 @@ export default function UploadForm() {
         )}
         {!mixed && (
           <span className="w-full text-center text-[11px] font-semibold text-brand-ink">
-            Para gerar: pelo menos 2 vídeos em 2 blocos (gancho, corpo ou CTA) e 1 no outro. Assim os vídeos saem misturados, não iguais.
+            {plan === "free"
+              ? "Para o teste: 1 vídeo em cada bloco e 2 em um deles (ex.: 2 ganchos, 1 corpo e 1 CTA)."
+              : "Para gerar: pelo menos 2 vídeos em 2 blocos (gancho, corpo ou CTA) e 1 no outro. Assim os vídeos saem misturados, não iguais."}
           </span>
         )}
         {mixed && (
