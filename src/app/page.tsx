@@ -100,7 +100,9 @@ export default function Home() {
             ))}
           </ul>
         </section>
-        <UploadForm />
+        <div id="gerar" className="scroll-mt-4">
+          <UploadForm />
+        </div>
       </div>
       <Dicas />
     </>
