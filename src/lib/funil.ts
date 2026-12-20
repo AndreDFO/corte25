@@ -19,7 +19,15 @@ export type Passo = (typeof PASSOS)[number];
 
 const dia = (d = new Date()) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10); // horário de Brasília
 
-export async function contar(passo: Passo, origem: string) {
+// Fila em memória: dois avisos ao mesmo tempo liam o mesmo JSON e um apagava o outro (20/12: visita < comecar).
+let fila: Promise<unknown> = Promise.resolve();
+export function contar(passo: Passo, origem: string) {
+  const run = fila.then(() => contarAgora(passo, origem));
+  fila = run.catch(() => {});
+  return run;
+}
+
+async function contarAgora(passo: Passo, origem: string) {
   const key = `funil:${dia()}`;
   const db = supabaseAdmin();
   const { data } = await db.from("app_secrets").select("value").eq("key", key).maybeSingle();
