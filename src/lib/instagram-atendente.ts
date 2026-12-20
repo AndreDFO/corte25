@@ -53,7 +53,7 @@ export async function runAtendente() {
   if (!supabaseConfigured()) return { ok: false, reason: "sem Supabase" };
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return { ok: false, reason: "sem chave da IA" };
   busy = true;
-  const out = { comentarios: 0, dms: 0, pulados: 0, erros: [] as string[] };
+  const out = { comentarios: 0, dms: 0, pulados: 0, erros: [] as string[], conversas: 0, motivos: [] as string[] };
   try {
     const { token, igId } = await instagramAuth();
     const me = await graph(igId, { fields: "username", access_token: token }).catch(() => ({}) as Record<string, unknown>);
@@ -103,11 +103,18 @@ export async function runAtendente() {
         limit: "25",
         access_token: token,
       });
-      for (const cv of (conv.data as { messages?: { data?: { id: string; message?: string; from?: { id: string; username?: string }; created_time?: string }[] } }[]) || []) {
+      const lista = (conv.data as { messages?: { data?: { id: string; message?: string; from?: { id: string; username?: string }; created_time?: string }[] } }[]) || [];
+      out.conversas = lista.length;
+      // Motivo de cada conversa pulada (sem texto da mensagem), para achar por que uma DM não foi respondida.
+      const pular = (m: string) => out.motivos.length < 25 && out.motivos.push(m);
+      for (const cv of lista) {
         const msg = cv.messages?.data?.[0];
-        if (!msg?.message || !msg.from?.id || msg.from.id === igId || (msg.from.username || "").toLowerCase() === myName) continue;
-        if (msg.created_time && new Date(msg.created_time).getTime() < Date.now() - 23 * 3600_000) continue; // janela de 24 h da Meta
-        if ((await seen([msg.id])).size) continue;
+        if (!msg) { pular("sem mensagem"); continue; }
+        const quem = msg.from?.username || msg.from?.id || "?";
+        if (!msg.from?.id || msg.from.id === igId || (msg.from.username || "").toLowerCase() === myName) { pular(`${quem}: última é nossa`); continue; }
+        if (!msg.message) { pular(`${quem}: sem texto (anexo/anúncio)`); continue; }
+        if (msg.created_time && new Date(msg.created_time).getTime() < Date.now() - 23 * 3600_000) { pular(`${quem}: mais de 23 h`); continue; } // janela de 24 h da Meta
+        if ((await seen([msg.id])).size) { pular(`${quem}: já respondida`); continue; }
         const reply = await answer("dm", msg.message, "");
         const { error } = await supabaseAdmin()
           .from("ig_replies")
