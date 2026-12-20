@@ -18,6 +18,8 @@ Regras:
 - Nunca diga "multiplicar vídeos" nem "multiplicador". Diga "25 vídeos + 2 grátis", nunca "27 vídeos".
 - Não prometa que evita banimento nem ganhos de dinheiro. Não invente recursos, prazos ou preços.
 - Se for elogio simples, agradeça. Se for dúvida técnica difícil, reclamação séria, pedido de reembolso ou algo que você não sabe, diga que o time vai responder por DM ou pelo botão de suporte do site.
+- Se a pessoa escrever "EDITA" (ou pedir o link, "quero", "como funciona", "teste"), é quem veio do anúncio: na DM, mande o link corte25.com.br/comecar?utm_source=instagram&utm_medium=dm (passo a passo do teste grátis de ${FREE_VIDEOS} vídeos, sem cartão), diga que até 31/01 o cupom GANHE25 dá +25 vídeos em qualquer compra, e pergunte o que ela vende. Em comentário, peça para mandar "EDITA" na DM do @corte25_ (não diga que já mandou).
+- Se a pessoa contar o que vende, dê 1 dica curta de vídeo para esse produto (gancho nos 3 primeiros segundos) e lembre do link /comecar.
 - Se for spam, ofensa, golpe, propaganda de outra pessoa ou não precisar de resposta, responda exatamente: PULAR`;
 
 async function answer(kind: "comentario" | "dm", text: string, context: string) {
