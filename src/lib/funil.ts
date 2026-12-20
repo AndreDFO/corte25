@@ -1,0 +1,46 @@
+// Funil do site (19/12): conta, por dia, quantas sessões passam por cada passo até o teste grátis.
+// Guardado em app_secrets ("funil:AAAA-MM-DD" → JSON {passo: n, "passo|origem": n}). Sem dado pessoal.
+import { supabaseAdmin } from "./supabase-admin";
+
+export const PASSOS = [
+  "visita", // 1ª página da sessão
+  "comecar", // abriu /comecar
+  "clicou_testar", // clicou em "Testar grátis"
+  "viu_formulario", // o formulário de gerar apareceu na tela
+  "primeiro_clipe", // adicionou o 1º clipe
+  "tentou_enviar", // apertou gerar
+  "erro_mistura", // faltou clipe
+  "erro_whatsapp", // faltou WhatsApp
+  "erro_envio", // falhou o envio
+  "teste_enviado", // teste grátis criado
+  "planos", // abriu /planos
+] as const;
+export type Passo = (typeof PASSOS)[number];
+
+const dia = (d = new Date()) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10); // horário de Brasília
+
+export async function contar(passo: Passo, origem: string) {
+  const key = `funil:${dia()}`;
+  const db = supabaseAdmin();
+  const { data } = await db.from("app_secrets").select("value").eq("key", key).maybeSingle();
+  let v: Record<string, number> = {};
+  try {
+    v = data?.value ? JSON.parse(String(data.value)) : {};
+  } catch {}
+  v[passo] = (v[passo] || 0) + 1;
+  const o = `${passo}|${origem}`;
+  v[o] = (v[o] || 0) + 1;
+  await db.from("app_secrets").upsert({ key, value: JSON.stringify(v), updated_at: new Date().toISOString() });
+}
+
+export async function lerFunil(dias: number) {
+  const keys = Array.from({ length: dias }, (_, i) => `funil:${dia(new Date(Date.now() - i * 86400_000))}`);
+  const { data } = await supabaseAdmin().from("app_secrets").select("key,value").in("key", keys);
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of data || []) {
+    try {
+      out[String(r.key).slice(6)] = JSON.parse(String(r.value));
+    } catch {}
+  }
+  return out;
+}

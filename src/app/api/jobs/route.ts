@@ -6,7 +6,7 @@ import { startJob } from "@/lib/engine";
 import { downloadOnline, isOnlineId } from "@/lib/music-library";
 import { NoAudioError, extractAudio } from "@/lib/music-extract";
 import { spendVipQuota, vipAllowance } from "@/lib/vip";
-import { type VipFeature, MIX_RULE, mixOk, BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, VIDEO_CHOICES, bonusFor, comboCount } from "@/lib/pricing";
+import { type VipFeature, MIX_RULE, MIX_RULE_FREE, mixOk, BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, VIDEO_CHOICES, bonusFor, comboCount } from "@/lib/pricing";
 import { claimTrial, releaseTrial, trialKeys } from "@/lib/trials";
 import { normalizeWhatsapp, saveLead } from "@/lib/leads";
 import { currentUser } from "@/lib/auth";
@@ -47,7 +47,9 @@ async function handle(req: Request, ctx: { claimed: string[] }) {
 
   if (!hooks.length || !bodies.length || !ctas.length)
     return Response.json({ error: "Envie pelo menos 1 gancho, 1 corpo e 1 CTA." }, { status: 400 });
-  if (!mixOk(hooks.length, bodies.length, ctas.length)) return Response.json({ error: MIX_RULE }, { status: 400 });
+  const isFree = form.get("plan") !== "full";
+  if (!mixOk(hooks.length, bodies.length, ctas.length, isFree))
+    return Response.json({ error: isFree ? MIX_RULE_FREE : MIX_RULE }, { status: 400 });
   if ([hooks, bodies, ctas].some((l) => l.length > MAX_PER_BLOCK))
     return Response.json({ error: `Envie no máximo ${MAX_PER_BLOCK} clipes em cada bloco.` }, { status: 400 });
   const all = [...hooks, ...bodies, ...ctas, ...(music instanceof File && music.size > 0 ? [music] : [])];
