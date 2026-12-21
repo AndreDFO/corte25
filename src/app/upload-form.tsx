@@ -371,6 +371,9 @@ export default function UploadForm() {
         </Link>
       )}
 
+      {clips.hooks.length + clips.bodies.length + clips.ctas.length === 0 && (
+        <p className="-mb-1 text-center text-sm font-black">👇 Comece aqui: toque em <span className="text-accent-ink">＋ Adicionar vídeo</span> em cada bloco</p>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {BLOCKS.map((b) => (
           <div
@@ -418,7 +421,11 @@ export default function UploadForm() {
                   e.preventDefault();
                   add(b.key, e.dataTransfer.files);
                 }}
-                className="cursor-pointer rounded-lg border border-dashed border-foreground/25 hover:border-foreground/50 py-2 text-center text-xs font-semibold text-foreground/60"
+                // Botão cheio na cor do bloco e pulsando enquanto o bloco está vazio (pessoas não achavam onde carregar).
+                className={`cursor-pointer rounded-lg py-2.5 text-center text-sm font-black text-white shadow-md transition hover:brightness-110 active:scale-95 max-[380px]:text-xs ${
+                  clips[b.key].length === 0 ? "animate-pulse ring-2 ring-offset-1" : ""
+                }`}
+                style={{ background: b.color, ["--tw-ring-color" as string]: b.color }}
               >
                 <input
                   type="file"
@@ -430,7 +437,7 @@ export default function UploadForm() {
                     e.target.value = "";
                   }}
                 />
-                + Adicionar
+                ＋ {clips[b.key].length === 0 ? "Adicionar vídeo" : "Mais um"}
               </label>
             )}
             {clips[b.key].length < maxPer && (
