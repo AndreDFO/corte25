@@ -39,7 +39,7 @@ export const PASSOS: { titulo: string; texto: string; dicas: string[] }[] = [
 ];
 
 export const FAQ: [string, string][] = [
-  ["Como funciona o teste grátis?", "Você gera 2 vídeos com marca d'água, com todos os recursos VIP liberados. É 1 teste por pessoa e não precisa de cartão."],
+  ["Como funciona o teste grátis?", "Você gera até 25 vídeos com marca d'água (3 ganchos, 3 corpos e 3 CTAs dão 25; com 4 clipes saem 2), com todos os recursos VIP liberados. É 1 teste por pessoa e não precisa de cartão."],
   ["Preciso aparecer no vídeo?", "Não. Dá para gravar só o produto na tela e narrar por cima, ou usar a narração pelo microfone do site (recurso VIP)."],
   ["Quanto tempo os vídeos ficam guardados?", "24 horas. Depois disso são apagados, então baixe assim que ficarem prontos."],
   ["Como pago e uso os créditos?", "Você compra vídeos avulsos ou um plano mensal por Pix ou boleto. O saldo aparece no topo do site e é descontado ao gerar."],

@@ -14,9 +14,9 @@ export const metadata = {
 };
 
 const TER = [
-  ["🎣", "2 ganchos", "3 a 8 segundos cada, chamando atenção de jeitos diferentes: \"Olha o que esse produto faz\"."],
-  ["📦", "1 corpo", "5 a 15 segundos mostrando o produto funcionando."],
-  ["👉", "1 chamada", "3 a 8 segundos: \"Clica no carrinho\" ou \"Link aqui embaixo\"."],
+  ["🎣", "3 ganchos", "3 a 8 segundos cada, chamando atenção de jeitos diferentes: \"Olha o que esse produto faz\"."],
+  ["📦", "3 corpos", "5 a 15 segundos cada, mostrando o produto de ângulos diferentes."],
+  ["👉", "3 chamadas", "3 a 8 segundos cada: \"Clica no carrinho\" ou \"Link aqui embaixo\"."],
 ];
 
 export default function Page() {
@@ -49,7 +49,7 @@ export default function Page() {
       />
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10">
-        <p className="text-sm font-bold">Antes de testar, grave no celular 4 clipes curtos do seu produto:</p>
+        <p className="text-sm font-bold">Antes de testar, grave no celular 9 clipes curtos do seu produto e receba 25 vídeos grátis:</p>
         <ul className="grid gap-2 sm:grid-cols-3">
           {TER.map(([e, t, d]) => (
             <li key={t} className="rounded-xl bg-foreground/5 p-3">
@@ -59,7 +59,7 @@ export default function Page() {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-foreground/60">Não precisa aparecer: pode filmar só o produto. Com mais clipes de cada parte, mais vídeos diferentes você recebe.</p>
+        <p className="text-xs text-foreground/60">Não precisa aparecer: pode filmar só o produto. Com menos clipes também funciona, só saem menos vídeos (4 clipes dão 2).</p>
       </section>
 
       <section className="grid gap-2 rounded-2xl bg-brand p-4 text-center text-on-brand">

@@ -43,7 +43,7 @@ export default function Home() {
           >
             Testar grátis agora
             <span className="rounded-full bg-white/20 px-2 py-0.5 text-sm font-bold">
-              2 vídeos
+              25 vídeos
             </span>
           </a>
           <p className="mt-2 text-sm text-foreground/50 lg:hidden">
