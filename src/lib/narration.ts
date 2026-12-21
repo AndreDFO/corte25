@@ -87,7 +87,7 @@ export function mixNarration(id: string, v: Variation, audio: Buffer, ext: strin
       await run(FFMPEG, [
         "-y", "-hide_banner", "-loglevel", "error", "-i", voice,
         "-af", `aresample=48000,${align},highpass=f=80,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000`,
-        "-ac", "2", "-c:a", "pcm_s16le", aligned,
+        "-ac", "2", "-c:a", "pcm_s16le", ...(dur > 0 ? ["-t", dur.toFixed(3)] : []), aligned,
       ]);
       let base = video;
       let ass = "";
