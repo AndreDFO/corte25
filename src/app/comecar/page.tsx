@@ -3,7 +3,7 @@ import { FREE_VIDEOS, PACKAGES } from "@/lib/pricing";
 import { PROMO } from "@/lib/promo";
 
 // Página de entrada dos anúncios (decisão do diretor, 19/12): 36 visitas na home e nenhum teste grátis.
-// Uma mensagem só, o vídeo mostrando o resultado, o que ter em mãos antes de testar e um botão para o teste.
+// Uma mensagem só, o vídeo "antes e depois" (21/12: prova com produto real) mostrando o resultado, o que ter em mãos antes de testar e um botão para o teste.
 const DESCRICAO = "Grave clipes curtos do produto no celular e receba vídeos editados para o TikTok Shop, com cortes, legenda, texto e música. Teste grátis, sem cartão.";
 
 export const metadata = {
@@ -39,9 +39,10 @@ export default function Page() {
         <p className="text-xs text-foreground/55">Sem cartão. O teste sai com marca d&apos;água.</p>
       </section>
 
+      <p className="-mb-3 text-center text-sm font-bold">Antes e depois: clipes de uma chaleira, gravados no celular</p>
       <video
-        src="/videos/como-funciona.mp4"
-        poster="/videos/como-funciona.jpg"
+        src="/videos/antes-depois.mp4"
+        poster="/videos/antes-depois.jpg"
         controls
         playsInline
         preload="metadata"
