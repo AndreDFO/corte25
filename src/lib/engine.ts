@@ -282,6 +282,7 @@ async function renderVariation(
   rc: Recipe,
   musicFile: string | undefined,
   speech: Map<string, Word[]> | null = null,
+  opts: { outFile?: string; captionSpace?: boolean } = {},
 ): Promise<void> {
   // Legenda automática (VIP): a fala de cada clipe aparece 1 a 3 palavras por vez, a falada em verde-limão.
   let assFile = "";
@@ -425,7 +426,7 @@ async function renderVariation(
       // Marca d'água do teste grátis: com legenda automática ela sobe um pouco para não ficar em cima da fala.
       (job.plan === "free"
         ? `,drawtext=fontfile=font.otf:textfile=marca.txt:fontsize=46:fontcolor=white@0.55` +
-          `:borderw=3:bordercolor=black@0.4:x=(w-text_w)/2:y=h*${assFile ? "0.47" : "0.58"}`
+          `:borderw=3:bordercolor=black@0.4:x=(w-text_w)/2:y=h*${assFile || opts.captionSpace ? "0.47" : "0.58"}`
         : "") +
       (assFile ? `,subtitles=${assFile}:fontsdir=.` : "") +
       `[vout]`,
@@ -451,9 +452,48 @@ async function renderVariation(
     "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
     "-movflags", "+faststart",
     "-metadata", `title=${job.product} ${v.index + 1}`,
-    path.join("outputs", v.file),
+    path.join("outputs", opts.outFile || v.file),
   );
   await run(FFMPEG, args, dir);
+}
+
+// Modo narrador (pedido do Andre, 21/12): a legenda automática fica gravada na imagem com a fala original.
+// Para trocar pela legenda da narração, refaz este vídeo igual (mesmo corte, textos, cor e música), só que
+// sem a legenda da fala, em outputs/<outFile>. Devolve a altura da legenda do vídeo (captionY).
+export async function renderWithoutSpeechCaptions(id: string, index: number, outFile: string): Promise<number> {
+  const job = await loadJob(id);
+  const v = job?.variations.find((x) => x.index === index);
+  if (!job || !v) throw new Error("vídeo não encontrado");
+  const dir = jobDir(id);
+  await fs.copyFile(FONT_SRC, path.join(dir, "font.otf")).catch(() => {});
+  const probeAll = (files: string[]) => Promise.all(files.map((f) => probe(path.join(dir, "inputs", f))));
+  const blocks = {
+    hooks: await probeAll(job.blocks.hooks),
+    bodies: await probeAll(job.blocks.bodies),
+    ctas: await probeAll(job.blocks.ctas),
+  };
+  const vipFor = (i: number) => job.vipLimit === undefined || i < job.vipLimit;
+  const keep = (f: NonNullable<Job["vipKeep"]>[number], i: number) => vipFor(i) || Boolean(job.vipKeep?.includes(f));
+  const unique = allCombos(blocks.hooks.length, blocks.bodies.length, blocks.ctas.length, "corte25");
+  const combo = unique[index % unique.length];
+  if (job.trimSilence && keep("silencio", index)) {
+    for (const c of [blocks.hooks[combo.hook], blocks.bodies[combo.body], blocks.ctas[combo.cta]]) {
+      const r = await soundBounds(c).catch(() => ({ keep: null }));
+      if (!r.keep) continue;
+      c.offset = r.keep[0][0];
+      c.keep = r.keep;
+      c.duration = Math.round(r.keep.reduce((t, [a, b]) => t + b - a, 0) * 100) / 100;
+    }
+  }
+  const maxDur = job.durationMode && job.durationMode !== "auto" ? Number(job.durationMode) : null;
+  const fade = Boolean(job.transition) && keep("transicao", index) && !v.noTransition;
+  const rc = buildRecipe(blocks, combo, id, index, maxDur, fade);
+  const music = job.music ? path.join(dir, "inputs", job.music) : undefined;
+  await renderVariation(
+    { ...job, captions: keep("textos", index) && job.captions, autoCaptions: false },
+    dir, v, rc, music, null, { outFile, captionSpace: true },
+  );
+  return rc.captionY;
 }
 
 // Corte das partes sem som (opcional, chave na tela de geração): tira o silêncio do começo, do fim
