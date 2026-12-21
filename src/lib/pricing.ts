@@ -1,6 +1,6 @@
 // Preços e limites. Troque aqui para mudar o que aparece no site.
 export const MAX_PER_BLOCK = 5; // até 5 ganchos, 5 corpos e 5 CTAs
-export const FREE_MAX_PER_BLOCK = 3; // teste grátis: até 3 por bloco, para os 2 vídeos saírem diferentes
+export const FREE_MAX_PER_BLOCK = 3; // teste grátis: até 3 por bloco (3 × 3 × 3 dá a rodada de 25)
 export const BATCH_VIDEOS = 25; // vídeos por lote (1 crédito), sempre 25
 export const FULL_PRICE = "1 crédito"; // (antigo) o que aparecia no botão do lote completo
 // Saldo em vídeos (22/11): cada lote comprado vira 25 vídeos de saldo. A pessoa escolhe quantos
@@ -54,7 +54,13 @@ export const AFFILIATE_MAX_PURCHASES = 3;
 export const AFFILIATE_LATER_PERCENT = 3;
 export const discounted = (value: number, percent: number) => Math.round(value * (100 - percent)) / 100;
 export const brl = (v: number) => `R$ ${v.toFixed(2).replace(".", ",")}`;
-export const FREE_VIDEOS = 2;
+// Teste grátis (pedido do Andre, 20/12/2026: "só dois vídeos não chama atenção"): até uma rodada inteira de 25.
+// Sai 1 vídeo por combinação diferente, até 25: com 4 clipes saem 2; com 3 ganchos, 3 corpos e 3 CTAs, saem 25.
+export const FREE_VIDEOS = 25;
+export const FREE_MIN_VIDEOS = 2;
+export const freeVideosFor = (combos: number) => Math.min(FREE_VIDEOS, combos);
+// Bônus de quem gera 25 de uma vez no lote pago (+2 grátis).
+export const BONUS_VIDEOS = 2;
 // Plano VIP (aprovado 22/11): extra mensal que libera textos, cortar silêncio, música, narração, legenda automática e transição suave.
 export const VIP_PRICE = 14.99;
 export const VIP_DAYS = 31; // cada mensalidade paga vale 31 dias
@@ -80,12 +86,12 @@ export const FREE_TRIALS_PER_PERSON = 1;
 
 // Mistura mínima (pedido do Andre, 22/11): pelo menos 2 blocos com 2 vídeos ou mais (vale no grátis e no pago),
 // senão os vídeos saem quase iguais. Cada bloco continua precisando de pelo menos 1 vídeo.
-// Teste grátis (2 vídeos): basta 1 em cada bloco e 2 em um deles (4 clipes, 2 combinações, sem repetir).
+// Teste grátis: basta 1 em cada bloco e 2 em um deles (4 clipes, 2 vídeos); com 3 em cada bloco saem 25.
 // Pago: pelo menos 2 em 2 blocos, para os vídeos saírem misturados.
 export const mixOk = (h: number, b: number, c: number, free = false) =>
-  h > 0 && b > 0 && c > 0 && (free ? h * b * c >= FREE_VIDEOS : [h, b, c].filter((n) => n >= 2).length >= 2);
+  h > 0 && b > 0 && c > 0 && (free ? h * b * c >= FREE_MIN_VIDEOS : [h, b, c].filter((n) => n >= 2).length >= 2);
 export const MIX_RULE = "Coloque pelo menos 1 vídeo em cada bloco e 2 vídeos ou mais em pelo menos 2 blocos (gancho, corpo ou CTA).";
-export const MIX_RULE_FREE = "Para o teste grátis: 1 vídeo em cada bloco e 2 em um deles (por exemplo, 2 ganchos, 1 corpo e 1 CTA).";
+export const MIX_RULE_FREE = "Para o teste grátis: pelo menos 1 vídeo em cada bloco e 2 em um deles. Com 3 ganchos, 3 corpos e 3 CTAs você recebe 25 vídeos.";
 
 export function comboCount(h: number, b: number, c: number) {
   return h * b * c;

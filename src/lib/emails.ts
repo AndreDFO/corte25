@@ -80,7 +80,7 @@ function content(kind: string, name: string, userId: string) {
       subject: "Seus vídeos editados te esperando 🎬",
       html: layout(
         `<p>${oi} Obrigado por criar sua conta no Corte25.</p>
-<p>Você pode testar <b>${FREE_VIDEOS} vídeos grátis</b>, com todos os recursos: cortes nas pausas, legenda automática, texto na tela e música. Sobe seus clipes e o Corte25 edita tudo, já em 9:16 para o TikTok Shop.</p>
+<p>Você pode testar <b>até ${FREE_VIDEOS} vídeos grátis</b>, com todos os recursos: cortes nas pausas, legenda automática, texto na tela e música. Sobe seus clipes e o Corte25 edita tudo, já em 9:16 para o TikTok Shop.</p>
 ${btn(`${SITE}/?${utm(kind)}#criar`, "Testar agora")}
 <p><b>Dica:</b> grave 3 começos diferentes (ganchos) para o mesmo produto. Assim você descobre qual prende mais.</p>`,
         userId,

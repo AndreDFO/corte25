@@ -40,7 +40,7 @@ export default function Page() {
       </ol>
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/#criar" className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white">Testar grátis (2 vídeos)</Link>
+        <Link href="/#criar" className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white">Testar grátis (25 vídeos)</Link>
       </div>
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10">

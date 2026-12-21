@@ -6,7 +6,7 @@ import { startJob } from "@/lib/engine";
 import { downloadOnline, isOnlineId } from "@/lib/music-library";
 import { NoAudioError, extractAudio } from "@/lib/music-extract";
 import { spendVipQuota, vipAllowance } from "@/lib/vip";
-import { type VipFeature, MIX_RULE, MIX_RULE_FREE, mixOk, BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, VIDEO_CHOICES, bonusFor, comboCount } from "@/lib/pricing";
+import { type VipFeature, MIX_RULE, MIX_RULE_FREE, mixOk, BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_MIN_VIDEOS, freeVideosFor, MAX_PER_BLOCK, VIDEO_CHOICES, bonusFor, comboCount } from "@/lib/pricing";
 import { claimTrial, releaseTrial, trialKeys } from "@/lib/trials";
 import { normalizeWhatsapp, saveLead } from "@/lib/leads";
 import { currentUser } from "@/lib/auth";
@@ -87,7 +87,7 @@ async function handle(req: Request, ctx: { claimed: string[] }) {
   // Nunca gerar vídeo repetido: cada vídeo é uma combinação diferente de gancho × corpo × CTA.
   // Confere antes de cobrar. O bônus (+2 ao gerar 25) só vem até onde houver combinações.
   const combos = comboCount(hooks.length, bodies.length, ctas.length);
-  const wanted = plan === "full" ? videos : FREE_VIDEOS;
+  const wanted = plan === "full" ? videos : FREE_MIN_VIDEOS;
   if (wanted > combos)
     return Response.json(
       { error: `Seus vídeos dão ${combos} combinações diferentes. Para gerar ${wanted} sem repetir, suba mais ganchos, corpos ou CTAs, ou escolha menos vídeos.`, code: "combos" },
@@ -121,7 +121,7 @@ async function handle(req: Request, ctx: { claimed: string[] }) {
   const wantMusic = Boolean(musicAudio);
   const needsQuota = (wantCaptions && !has("textos")) || (wantTrim && !has("silencio")) || (wantMusic && !has("musica")) || (wantAuto && !has("legenda")) || (wantFade && !has("transicao"));
   const quotaVideos = !allowance.vip && plan === "full" && needsQuota ? allowance.quota : 0;
-  // Teste grátis (pedido do Andre, 23/11): os 2 vídeos grátis saem com TODOS os recursos VIP liberados,
+  // Teste grátis (pedido do Andre, 23/11): os vídeos grátis saem com TODOS os recursos VIP liberados,
   // para a pessoa experimentar tudo. O lote pago continua exigindo VIP (ou cota/cupom).
   const allow = (f: VipFeature) => plan === "free" || has(f) || quotaVideos > 0;
   // Recursos que valem em todos os vídeos mesmo fora da cota (vieram de cupom).
@@ -193,7 +193,7 @@ async function handle(req: Request, ctx: { claimed: string[] }) {
     blocks,
     music: musicName,
     plan,
-    count: plan === "full" ? videos + bonus : FREE_VIDEOS,
+    count: plan === "full" ? videos + bonus : freeVideosFor(combos),
     ...(plan === "full" && user ? { charged: videos } : {}),
     ...(quotaVideos > 0 ? { vipLimit: Math.min(quotaVideos, videos + bonus), ...(vipKeep.length ? { vipKeep } : {}) } : {}),
     durationMode,

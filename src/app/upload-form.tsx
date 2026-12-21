@@ -10,7 +10,7 @@ import Link from "next/link";
 import type { Plano } from "@/lib/roteiro";
 import { limpaFala } from "@/lib/fala";
 import { FORM_TO_PLANO, ROTEIRO_EVENT, loadPlano, savePlano } from "@/lib/roteiro-store";
-import { BATCH_VIDEOS, FREE_MAX_PER_BLOCK, FREE_VIDEOS, MAX_PER_BLOCK, PACKAGES, SUBSCRIPTION_OPTIONS, VIDEO_CHOICES, VIDEOS_PER_LOT, bonusFor, clipsToReach, comboCount, MIX_RULE, MIX_RULE_FREE, mixOk } from "@/lib/pricing";
+import { BATCH_VIDEOS, BONUS_VIDEOS, FREE_MAX_PER_BLOCK, FREE_MIN_VIDEOS, FREE_VIDEOS, freeVideosFor, MAX_PER_BLOCK, PACKAGES, SUBSCRIPTION_OPTIONS, VIDEO_CHOICES, VIDEOS_PER_LOT, bonusFor, clipsToReach, comboCount, MIX_RULE, MIX_RULE_FREE, mixOk } from "@/lib/pricing";
 
 function clientId() {
   try {
@@ -139,7 +139,7 @@ export default function UploadForm() {
   // Recursos VIP (música, textos no vídeo, cortar silêncio): bloqueados para quem não é VIP.
   // Assinante mensal sem VIP: libera no lote pago, valendo para os primeiros vídeos da cota do mês.
   const quota = saldo?.vip ? 0 : (saldo?.vipQuota ?? 0);
-  // Teste grátis (pedido do Andre, 23/11): tudo do VIP liberado nos 2 vídeos grátis, para a pessoa testar o site inteiro.
+  // Teste grátis (pedido do Andre, 23/11): tudo do VIP liberado nos vídeos grátis, para a pessoa testar o site inteiro.
   const vip = Boolean(saldo?.vip) || plan === "free" || (plan === "full" && quota > 0);
   // Cupom de recursos VIP libera cada recurso escolhido pelo admin.
   const can = (f: string) => vip || Boolean(saldo?.vipFeatures?.includes(f));
@@ -170,7 +170,7 @@ export default function UploadForm() {
   const [autoCaptions, setAutoCaptions] = useState(false);
   const [transition, setTransition] = useState(false);
 
-  // Teste grátis: até 3 por bloco, para os 2 vídeos saírem misturados (pedido do Andre). Lote completo: até MAX_PER_BLOCK.
+  // Teste grátis: até 3 por bloco (3 × 3 × 3 = rodada de 25) (pedido do Andre). Lote completo: até MAX_PER_BLOCK.
   const maxPer = plan === "free" ? FREE_MAX_PER_BLOCK : MAX_PER_BLOCK;
   function choosePlan(next: "free" | "full") {
     touched.current = true;
@@ -220,7 +220,7 @@ export default function UploadForm() {
       marcarFunil("erro_mistura");
       return setError(plan === "free" ? MIX_RULE_FREE : MIX_RULE);
     }
-    if ((plan === "full" ? videos : FREE_VIDEOS) > total)
+    if ((plan === "full" ? videos : FREE_MIN_VIDEOS) > total)
       return setError(`Seus vídeos dão só ${total} combinações diferentes. Suba mais vídeos ou escolha menos vídeos para não repetir.`);
     if (canMusic && track === "busca" && !picked) return setError("Escolha uma música da busca (botão Usar) ou mude para Sem música.");
     if (plan === "free" && whatsapp.replace(/\D/g, "").length < 10) {
@@ -320,7 +320,7 @@ export default function UploadForm() {
         >
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg bg-brand px-2 py-0.5 text-base font-black uppercase tracking-wide text-on-brand shadow-sm">Grátis</span>
-            <span className="text-sm font-black">{FREE_VIDEOS} vídeos</span>
+            <span className="text-sm font-black">até {FREE_VIDEOS} vídeos</span>
           </span>
           <span className="mt-0.5 block text-xs text-foreground/60">Teste sem pagar · com marca d&apos;água</span>
         </button>
@@ -331,7 +331,7 @@ export default function UploadForm() {
         >
           <span className="block text-sm font-bold leading-tight">Usar meus créditos de vídeos</span>
           <span className="mt-0.5 block text-xs text-foreground/60">
-            Até {BATCH_VIDEOS} + {FREE_VIDEOS} grátis · sem marca d&apos;água
+            Até {BATCH_VIDEOS} + {BONUS_VIDEOS} grátis · sem marca d&apos;água
           </span>
         </button>
       </div>
@@ -471,14 +471,14 @@ export default function UploadForm() {
           <>
             {plan === "full" && <span className="text-foreground/40">+</span>}
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
-              {plan === "full" ? bonus : FREE_VIDEOS} grátis
+              {plan === "full" ? bonus : freeVideosFor(total)} grátis
             </span>
           </>
         )}
         {!mixed && (
           <span className="w-full text-center text-[11px] font-semibold text-brand-ink">
             {plan === "free"
-              ? "Para o teste: 1 vídeo em cada bloco e 2 em um deles (ex.: 2 ganchos, 1 corpo e 1 CTA)."
+              ? "Para o teste: 1 vídeo em cada bloco e 2 em um deles. Com 3 ganchos, 3 corpos e 3 CTAs saem 25 vídeos."
               : "Para gerar: pelo menos 2 vídeos em 2 blocos (gancho, corpo ou CTA) e 1 no outro. Assim os vídeos saem misturados, não iguais."}
           </span>
         )}
@@ -766,7 +766,7 @@ export default function UploadForm() {
         {sending
           ? `Enviando… ${progress}%`
           : plan === "free"
-            ? `Gerar ${FREE_VIDEOS} vídeos grátis`
+            ? `Gerar ${mixed ? freeVideosFor(total) : FREE_VIDEOS} vídeos grátis`
             : bonus
               ? `Gerar ${videos} + ${bonus} vídeos grátis`
               : `Gerar ${videos} vídeo${videos === 1 ? "" : "s"}`}
@@ -783,7 +783,7 @@ export default function UploadForm() {
           >
             <h3 className="text-xl font-bold">Compre créditos</h3>
             <p className="text-foreground/70 text-sm">
-              Cada lote vale {VIDEOS_PER_LOT} vídeos de saldo. Você escolhe quantos gerar por vez e, gerando {BATCH_VIDEOS} de uma vez, ganha mais {FREE_VIDEOS} grátis. Tudo combinando seus ganchos, corpos e CTAs, sem marca
+              Cada lote vale {VIDEOS_PER_LOT} vídeos de saldo. Você escolhe quantos gerar por vez e, gerando {BATCH_VIDEOS} de uma vez, ganha mais {BONUS_VIDEOS} grátis. Tudo combinando seus ganchos, corpos e CTAs, sem marca
               d&apos;água, com legendas e download direto na galeria do celular.
             </p>
             <PlanPicker
