@@ -12,7 +12,7 @@ export const metadata = {
 
 // Vídeos de tela real (21/12, pedido do Andre: usar nas DMs para explicar). Links diretos: /como-usar#video e /como-usar#narrador.
 const VIDEOS = [
-  { id: "video", arquivo: "tutorial-25-videos", titulo: "▶️ Passo a passo: seus 25 vídeos grátis", texto: "Onde tocar para subir os 9 clipes (3 ganchos, 3 corpos, 3 chamadas) e baixar os 25 vídeos." },
+  { id: "video", arquivo: "tutorial-25-videos", titulo: "▶️ Passo a passo: suas 25 edições grátis", texto: "Onde tocar para subir os 9 clipes (3 ganchos, 3 corpos, 3 chamadas) e baixar os 25 vídeos." },
   { id: "narrador", arquivo: "tutorial-narrador", titulo: "🎙️ Modo narrador: venda sem aparecer", texto: "Grave só o produto e coloque a sua voz depois. A legenda é refeita com o que você falou." },
 ];
 
@@ -63,7 +63,7 @@ export default function Page() {
       </ol>
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/#criar" className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white">Testar grátis (25 vídeos)</Link>
+        <Link href="/#criar" className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white">Editar meus clipes grátis</Link>
       </div>
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10">

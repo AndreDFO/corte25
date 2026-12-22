@@ -43,7 +43,7 @@ export default function Page() {
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10 sm:grid-cols-3">
         {[
-          ["1", "Crie sua conta grátis", "Teste o Corte25 com até 25 vídeos grátis, sem cartão. É bom conhecer o que vai indicar."],
+          ["1", "Crie sua conta grátis", "Teste o Corte25: grave os clipes e ganhe até 25 edições em vídeo grátis, sem cartão. É bom conhecer o que vai indicar."],
           ["2", "Pegue seu link", "Em Minha conta › Indique e ganhe está o seu link e textos prontos para WhatsApp, grupos e redes."],
           ["3", "Receba no Asaas", "Cole o seu Wallet ID do Asaas (conta grátis). A comissão cai direto, sem pedir saque."],
         ].map(([n, t, d]) => (
