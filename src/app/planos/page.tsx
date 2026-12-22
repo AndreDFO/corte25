@@ -4,7 +4,7 @@ import { FREE_VIDEOS, PACKAGES, SUBSCRIBER_VIP_VIDEOS, SUBSCRIPTION_OPTIONS, VIP
 
 // Página pública de planos (pedido do Andre, 16/12): o visitante vê os preços sem login.
 // Ao escolher um plano vai para /conta?comprar=..., que pede o cadastro e depois volta para a compra.
-const DESCRICAO = "Preços do Corte25: pacotes avulsos a partir de R$ 7,99, assinaturas mensais e plano VIP. Teste grátis com até 25 vídeos, sem cartão.";
+const DESCRICAO = "Preços do Corte25: pacotes avulsos a partir de R$ 7,99, assinaturas mensais e plano VIP. Teste grátis: você grava os clipes e ganha até 25 edições em vídeo, sem cartão.";
 
 export const metadata = {
   title: "Planos e preços · Corte25",
@@ -67,7 +67,7 @@ export default function Page() {
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/15 p-4 ring-1 ring-brand/40">
         <div className="text-sm">
-          <b>Quer testar antes?</b> Gere até {FREE_VIDEOS} vídeos grátis com todos os recursos VIP, sem cartão e sem cadastro.
+          <b>Quer testar antes?</b> Grave os clipes do seu produto e ganhe até {FREE_VIDEOS} edições em vídeo grátis, com todos os recursos VIP, sem cartão e sem cadastro.
         </div>
         <Link href="/#criar" className="shrink-0 rounded-xl bg-brand px-4 py-2 text-sm font-black text-on-brand hover:bg-brand-dark">
           Testar grátis

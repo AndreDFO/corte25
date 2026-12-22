@@ -34,7 +34,7 @@ export default function Page() {
           Cortes nas pausas, legenda, texto na tela e música, em vídeo 9:16 pronto para postar. Cada vídeo sai com uma edição diferente.
         </p>
         <Link href="/#gerar" className="mx-auto rounded-xl bg-accent px-6 py-3 text-lg font-black text-white shadow-sm hover:bg-accent-dark">
-          Testar grátis agora ({FREE_VIDEOS} vídeos)
+          Editar meus clipes grátis (até {FREE_VIDEOS} vídeos)
         </Link>
         <p className="text-xs text-foreground/55">Sem cartão. O teste sai com marca d&apos;água.</p>
       </section>
@@ -50,7 +50,7 @@ export default function Page() {
       />
 
       <section className="grid gap-2 rounded-2xl bg-surface p-4 ring-1 ring-foreground/10">
-        <p className="text-sm font-bold">Antes de testar, grave no celular 9 clipes curtos do seu produto e receba 25 vídeos grátis:</p>
+        <p className="text-sm font-bold">Antes de testar, grave no celular 9 clipes curtos do seu produto. O Corte25 edita e você ganha até 25 edições em vídeo grátis:</p>
         <ul className="grid gap-2 sm:grid-cols-3">
           {TER.map(([e, t, d]) => (
             <li key={t} className="rounded-xl bg-foreground/5 p-3">
