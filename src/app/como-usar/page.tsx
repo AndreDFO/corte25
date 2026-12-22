@@ -10,6 +10,12 @@ export const metadata = {
   openGraph: { type: "website", locale: "pt_BR", url: "/como-usar", siteName: "Corte25", title: "Como usar · Corte25", description: DESCRICAO },
 };
 
+// Vídeos de tela real (21/12, pedido do Andre: usar nas DMs para explicar). Links diretos: /como-usar#video e /como-usar#narrador.
+const VIDEOS = [
+  { id: "video", arquivo: "tutorial-25-videos", titulo: "▶️ Passo a passo: seus 25 vídeos grátis", texto: "Onde tocar para subir os 9 clipes (3 ganchos, 3 corpos, 3 chamadas) e baixar os 25 vídeos." },
+  { id: "narrador", arquivo: "tutorial-narrador", titulo: "🎙️ Modo narrador: venda sem aparecer", texto: "Grave só o produto e coloque a sua voz depois. A legenda é refeita com o que você falou." },
+];
+
 export default function Page() {
   return (
     <div className="mx-auto grid max-w-3xl gap-4 px-5 py-6 lg:py-8">
@@ -21,6 +27,23 @@ export default function Page() {
           entrega cada vídeo com uma edição diferente.
         </p>
       </div>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        {VIDEOS.map((v) => (
+          <div key={v.id} id={v.id} className="grid scroll-mt-20 gap-2 rounded-2xl bg-surface p-3 ring-1 ring-foreground/10">
+            <p className="text-sm font-black">{v.titulo}</p>
+            <video
+              src={`/videos/${v.arquivo}.mp4`}
+              poster={`/videos/${v.arquivo}.jpg`}
+              controls
+              playsInline
+              preload="none"
+              className="mx-auto aspect-[9/16] w-full max-w-[300px] rounded-xl bg-black"
+            />
+            <p className="text-xs text-foreground/65">{v.texto}</p>
+          </div>
+        ))}
+      </section>
 
       <ol className="grid gap-2">
         {PASSOS.map((p, i) => (

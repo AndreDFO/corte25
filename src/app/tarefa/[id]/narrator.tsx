@@ -224,7 +224,7 @@ export default function Narrator({
           </span>
         )}
         {phase === "saving" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm font-bold">Juntando a voz ao vídeo…</div>
+          <div className="absolute inset-0 grid place-items-center bg-black/60 px-6 text-center text-sm font-bold">Juntando a voz ao vídeo e fazendo a legenda nova… (até 1 minuto)</div>
         )}
       </div>
       {take && <audio ref={audioRef} src={take.url} preload="auto" className="hidden" />}
@@ -234,7 +234,7 @@ export default function Narrator({
           ? "Fale junto com o vídeo. Ele para sozinho no fim."
           : phase === "review"
             ? "Ouça como ficou. Se não gostar, grave de novo."
-            : "O som original sai e fica só a sua voz. Use fone com microfone para ficar mais limpo."}
+            : "O som original sai e fica só a sua voz. Se o vídeo tinha legenda automática, ela é trocada por uma legenda da sua narração. Use fone com microfone para ficar mais limpo."}
       </p>
       {msg && <p className="max-w-sm text-center text-xs font-bold text-red-300">{msg}</p>}
 
