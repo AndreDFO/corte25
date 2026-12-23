@@ -12,6 +12,11 @@ export const PASSOS = [
   "erro_mistura", // faltou clipe
   "erro_whatsapp", // faltou WhatsApp
   "erro_envio", // falhou o envio
+  "erro_combinacoes", // poucos clipes para o número de vídeos
+  "erro_musica", // escolheu busca de música e não escolheu a música
+  "erro_conexao", // a conexão caiu durante o envio
+  "teste_ja_usado", // teste grátis já usado (402): abriu a tela de pagamento
+  "enviando_saiu", // fechou ou saiu da página com o envio em andamento
   "teste_enviado", // teste grátis criado
   "planos", // abriu /planos
 ] as const;
