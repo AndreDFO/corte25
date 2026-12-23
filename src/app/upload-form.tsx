@@ -220,9 +220,14 @@ export default function UploadForm() {
       marcarFunil("erro_mistura");
       return setError(plan === "free" ? MIX_RULE_FREE : MIX_RULE);
     }
-    if ((plan === "full" ? videos : FREE_MIN_VIDEOS) > total)
+    if ((plan === "full" ? videos : FREE_MIN_VIDEOS) > total) {
+      marcarFunil("erro_combinacoes");
       return setError(`Seus vídeos dão só ${total} combinações diferentes. Suba mais vídeos ou escolha menos vídeos para não repetir.`);
-    if (canMusic && track === "busca" && !picked) return setError("Escolha uma música da busca (botão Usar) ou mude para Sem música.");
+    }
+    if (canMusic && track === "busca" && !picked) {
+      marcarFunil("erro_musica");
+      return setError("Escolha uma música da busca (botão Usar) ou mude para Sem música.");
+    }
     if (plan === "free" && whatsapp.replace(/\D/g, "").length < 10) {
       marcarFunil("erro_whatsapp");
       return setError("Informe seu WhatsApp com DDD para fazer o teste grátis.");
@@ -272,6 +277,7 @@ export default function UploadForm() {
           return;
         }
         if (xhr.status === 402) {
+          if (plan === "free") marcarFunil("teste_ja_usado");
           closeTab();
           setProgress(null);
           setPayOpen(true);
@@ -296,10 +302,15 @@ export default function UploadForm() {
       }
     };
     xhr.onerror = () => {
+      marcarFunil("erro_conexao");
       closeTab();
       setError("Falha de conexão no envio.");
       setProgress(null);
     };
+    // Quem sai da página no meio do envio não gera aviso nenhum: conta como "enviando_saiu".
+    const onLeave = () => marcarFunil("enviando_saiu");
+    window.addEventListener("pagehide", onLeave);
+    xhr.onloadend = () => window.removeEventListener("pagehide", onLeave);
     setProgress(0);
     xhr.send(fd);
   }
