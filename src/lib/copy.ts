@@ -42,15 +42,18 @@ export async function generateCopy(
   product: string,
   details: string,
   count: number,
+  model?: string,
 ): Promise<{ items: CopyItem[]; source: "claude" | "template" }> {
   if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) {
     try {
       const client = new Anthropic();
+      const m = model || process.env.CLAUDE_MODEL || "claude-opus-5-5";
       const response = await client.messages.parse({
-        model: process.env.CLAUDE_MODEL || "claude-opus-5-5",
+        model: m,
         max_tokens: 16000,
         system: SYSTEM,
-        output_config: { effort: "low", format: zodOutputFormat(CopySchema) },
+        // Haiku não aceita "effort": só manda para os outros modelos.
+        output_config: m.includes("haiku") ? { format: zodOutputFormat(CopySchema) } : { effort: "low", format: zodOutputFormat(CopySchema) },
         messages: [
           {
             role: "user",
