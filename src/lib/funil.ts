@@ -9,6 +9,8 @@ export const PASSOS = [
   "demo_clicou", // apertou "Ver funcionando agora" (exemplo com clipes da chaleira)
   "demo_quer_testar", // viu o exemplo e clicou em "Fazer com o meu produto"
   "guia_pulou", // fechou os balões de guia do gerador (1ª visita)
+  "ganchos_gerou", // usou o gerador grátis de ganchos (/ganchos-tiktok-shop)
+  "ganchos_quer_testar", // do gerador de ganchos, clicou em "Fazer o teste grátis"
   "viu_formulario", // o formulário de gerar apareceu na tela
   "primeiro_clipe", // adicionou o 1º clipe
   "tentou_enviar", // apertou gerar
