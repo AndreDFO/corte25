@@ -8,6 +8,7 @@ export const PASSOS = [
   "clicou_testar", // clicou em "Testar grátis"
   "demo_clicou", // apertou "Ver funcionando agora" (exemplo com clipes da chaleira)
   "demo_quer_testar", // viu o exemplo e clicou em "Fazer com o meu produto"
+  "guia_pulou", // fechou os balões de guia do gerador (1ª visita)
   "viu_formulario", // o formulário de gerar apareceu na tela
   "primeiro_clipe", // adicionou o 1º clipe
   "tentou_enviar", // apertou gerar

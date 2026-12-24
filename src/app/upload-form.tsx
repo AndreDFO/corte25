@@ -1,6 +1,7 @@
 "use client";
 
 import { trackPixel } from "@/lib/meta-pixel";
+import { GuiaBlocos, GuiaGerar, useGuia } from "./guia-balao";
 import { marcarFunil } from "@/lib/funil-client";
 import { useRouter } from "next/navigation";
 import PlanPicker from "./plan-picker";
@@ -188,6 +189,7 @@ export default function UploadForm() {
   }
   const total = comboCount(clips.hooks.length, clips.bodies.length, clips.ctas.length);
   const mixed = mixOk(clips.hooks.length, clips.bodies.length, clips.ctas.length, plan === "free");
+  const guia = useGuia();
   // Nunca gerar vídeo repetido (pedido do Andre, 22/11): cada vídeo é uma combinação diferente.
   // Só ficam liberadas as quantidades que cabem nas combinações; se a escolhida não cabe, usa a maior que cabe.
   const fits = (VIDEO_CHOICES as readonly number[]).filter((n) => n <= total);
@@ -285,6 +287,7 @@ export default function UploadForm() {
         }
         if (xhr.status >= 400) throw new Error(res.error || "Erro no envio");
         rememberJob({ id: res.id, product, createdAt: new Date().toISOString() });
+        guia.off("gerou");
         if (plan === "free") {
           trackPixel("StartTrial", { currency: "BRL", value: 0 });
           marcarFunil("teste_enviado");
@@ -382,7 +385,10 @@ export default function UploadForm() {
         </Link>
       )}
 
-      {clips.hooks.length + clips.bodies.length + clips.ctas.length === 0 && (
+      {guia.on && (
+        <GuiaBlocos n={[clips.hooks.length, clips.bodies.length, clips.ctas.length]} mixed={mixed} onSkip={() => guia.off("pulou")} />
+      )}
+      {!guia.on && clips.hooks.length + clips.bodies.length + clips.ctas.length === 0 && (
         <p className="-mb-1 text-center text-sm font-black">👇 Comece aqui: toque em <span className="text-accent-ink">＋ Adicionar vídeo</span> em cada bloco</p>
       )}
       <div className="grid grid-cols-3 gap-2">
@@ -770,6 +776,7 @@ export default function UploadForm() {
         </p>
       )}
 
+      {guia.on && mixed && !sending && <GuiaGerar />}
       <button
         disabled={sending}
         className={`rounded-xl disabled:opacity-60 font-black py-3 text-lg ${plan === "free" ? "bg-accent text-white hover:bg-accent-dark" : "bg-brand text-on-brand hover:bg-brand-dark"}`}
