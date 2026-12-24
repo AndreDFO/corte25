@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FREE_VIDEOS, PACKAGES } from "@/lib/pricing";
 import { PROMO } from "@/lib/promo";
+import DemoButton from "./demo-button";
 
 // Página de entrada dos anúncios (decisão do diretor, 19/12): 36 visitas na home e nenhum teste grátis.
 // Uma mensagem só, o vídeo "antes e depois" (21/12: prova com produto real) mostrando o resultado, o que ter em mãos antes de testar e um botão para o teste.
@@ -38,6 +39,8 @@ export default function Page() {
         </Link>
         <p className="text-xs text-foreground/55">Sem cartão. O teste sai com marca d&apos;água.</p>
       </section>
+
+      <DemoButton />
 
       <p className="-mb-3 text-center text-sm font-bold">Antes e depois: clipes de uma chaleira, gravados no celular</p>
       <video
@@ -79,7 +82,7 @@ export default function Page() {
         Fazer meu teste grátis
       </Link>
       <p className="text-center text-xs text-foreground/55">
-        Dúvidas? Veja o <Link href="/como-usar" className="underline">passo a passo</Link>.
+        Dúvidas? Veja o <Link href="/como-usar" className="underline">passo a passo</Link> ou toque em 💬 Dúvidas? no canto da tela.
       </p>
     </div>
   );

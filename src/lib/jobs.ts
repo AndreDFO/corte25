@@ -51,6 +51,7 @@ export interface Job {
   message?: string;
   variations: Variation[];
   ownerId?: string | null; // conta que gerou (null = sem login); só ela vê o lote
+  demo?: boolean; // exemplo com os clipes da chaleira (/api/demo): não é o teste grátis de ninguém
 }
 
 export function newJobId() {

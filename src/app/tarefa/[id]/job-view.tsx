@@ -5,6 +5,7 @@ import DicasPostagem from "../../dicas-postagem";
 import Link from "next/link";
 import type { Job, Variation } from "@/lib/jobs";
 import { rememberJob, timeLeft } from "@/lib/my-jobs";
+import { marcarFunil } from "@/lib/funil-client";
 import Narrator from "./narrator";
 import BigPlayer from "./big-player";
 
@@ -171,7 +172,25 @@ export default function JobView({ id }: { id: string }) {
         />
       )}
 
-      {job.plan === "free" && finished && done > 0 && (
+      {job.demo && (
+        <div className="mt-2 grid gap-1.5 rounded-xl border-2 border-accent bg-accent/10 px-3 py-2.5 sm:flex sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-black">
+              {finished ? "Viu? Esses vídeos saíram de 9 clipes de uma chaleira, gravados no celular." : "Exemplo: o Corte25 está editando 9 clipes de uma chaleira, gravados no celular."}
+            </p>
+            <p className="text-xs text-foreground/70">Agora faça com o seu produto: grave 9 clipes curtos e ganhe até 25 edições em vídeo grátis, sem cartão.</p>
+          </div>
+          <Link
+            href="/#gerar"
+            onClick={() => marcarFunil("demo_quer_testar")}
+            className="shrink-0 rounded-lg bg-accent px-4 py-2 text-center text-sm font-black text-white hover:bg-accent-dark"
+          >
+            Fazer com o meu produto
+          </Link>
+        </div>
+      )}
+
+      {job.plan === "free" && !job.demo && finished && done > 0 && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
           <div>
             <p className="text-xs font-bold sm:text-sm">Gostou? 25 vídeos + 2 grátis, sem marca d&apos;água.</p>
