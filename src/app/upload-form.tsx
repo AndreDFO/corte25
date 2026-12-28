@@ -5,6 +5,7 @@ import { GuiaBlocos, GuiaGerar, useGuia } from "./guia-balao";
 import { marcarFunil } from "@/lib/funil-client";
 import { useRouter } from "next/navigation";
 import PlanPicker from "./plan-picker";
+import CameraRecorder, { cameraRecorderSupported } from "./camera-recorder";
 import { useEffect, useRef, useState } from "react";
 import { rememberJob } from "@/lib/my-jobs";
 import Link from "next/link";
@@ -48,6 +49,7 @@ export default function UploadForm() {
   const router = useRouter();
   const [clips, setClips] = useState<Record<BlockKey, File[]>>({ hooks: [], bodies: [], ctas: [] });
   const [music, setMusic] = useState<File | null>(null);
+  const [recording, setRecording] = useState<BlockKey | null>(null);
   // Música: "" = sem música, "arquivo" = som de um vídeo/áudio da pessoa, "busca" = música grátis buscada na hora.
   const [track, setTrack] = useState("");
   type Found = { id: string; title: string; seconds: number; creator?: string; preview: string };
@@ -458,12 +460,21 @@ export default function UploadForm() {
               </label>
             )}
             {clips[b.key].length < maxPer && (
-              // Só no celular/tablet (tela de toque): abre a câmera para gravar na hora.
-              <label className="hidden cursor-pointer rounded-lg border border-foreground/25 bg-field py-2 text-center text-xs font-semibold text-foreground/70 hover:border-foreground/50 pointer-coarse:block">
+              // Só no celular/tablet (tela de toque): grava na hora com o gravador do próprio site (Full HD,
+              // taxa alta). O <input capture> antigo fica só de reserva para navegador sem gravador.
+              <label
+                onClick={(e) => {
+                  if (cameraRecorderSupported()) {
+                    e.preventDefault();
+                    setRecording(b.key);
+                  }
+                }}
+                className="hidden cursor-pointer rounded-lg border border-foreground/25 bg-field py-2 text-center text-xs font-semibold text-foreground/70 hover:border-foreground/50 pointer-coarse:block"
+              >
                 <input
                   type="file"
                   accept="video/*"
-                  capture={b.key === "bodies" ? "environment" : "user"}
+                  capture="environment"
                   hidden
                   onChange={(e) => {
                     add(b.key, e.target.files);
@@ -829,6 +840,18 @@ export default function UploadForm() {
             </button>
           </div>
         </div>
+      )}
+      {recording && (
+        <CameraRecorder
+          title={BLOCKS.find((b) => b.key === recording)!.title}
+          color={BLOCKS.find((b) => b.key === recording)!.color}
+          onClose={() => setRecording(null)}
+          onDone={(f) => {
+            const key = recording;
+            setClips((c) => ({ ...c, [key]: [...c[key], f].slice(0, maxPer) }));
+            setRecording(null);
+          }}
+        />
       )}
     </form>
   );
