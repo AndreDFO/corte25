@@ -66,6 +66,10 @@ Cada gancho precisa combinar com qualquer corpo, e cada corpo com qualquer CTA (
 - o CTA fecha sem citar detalhes que só aparecem num corpo.
 Escreva em português do Brasil, natural, como criador falando com amigo. Frases curtas, fáceis de decorar.
 
+TUDO TEM QUE SER SOB MEDIDA PARA ESTE PRODUTO. Cada fala, texto na tela, dica e a legenda citam algo concreto dele: o nome, o material, a cor, o tamanho, uma função, um momento de uso, uma pessoa que usaria. Se a frase serviria igual para qualquer outro produto, reescreva.
+Frases genéricas proibidas (e parecidas): "ninguém me contou sobre isso", "facilitou meu dia a dia", "olha o que achei", "vem abrir comigo", "três coisas que eu mais gosto", "se você gostou, toca no carrinho", "valeu a pena", "não largo mais".
+Siga a DIREÇÃO DESTA VERSÃO que vem na mensagem (ângulos, tom, cena e estilo de legenda sorteados): cada geração precisa sair diferente da anterior, inclusive para o mesmo produto.
+
 Entregue exatamente 3 ganchos, 3 corpos e 3 CTAs, cada um com um ângulo diferente (ex.: dor do dia a dia, curiosidade, opinião sincera, POV, demonstração, unboxing, benefícios, uso no dia a dia, presente, praticidade). Os 3 de cada bloco não podem parecer repetidos.
 Para cada item:
 - angulo: nome curto do ângulo (até 3 palavras).
@@ -293,11 +297,18 @@ function finish(raw: z.infer<typeof PlanoSchema>, product: string, linkLido: boo
         dicas: strs(it.dicas, 3, 140),
         variacao: clip(it.variacao, 500),
       };
-      // Campo com termo de risco é trocado pelo modelo seguro (nunca vai texto arriscado para a pessoa ler).
-      for (const f of TEXT_FIELDS) if (!item[f] || riskyReason(limpaFala(String(item[f])))) (item as Record<string, unknown>)[f] = safe[f];
-      // Fala curta demais para o take: usa a do modelo pronto, que já preenche o tempo.
-      if (contaPalavras(item.fala) < MIN_WORDS[k] - 2) item.fala = safe.fala;
-      if (contaPalavras(item.variacao) < MIN_WORDS[k] - 2) item.variacao = safe.variacao;
+      // Campo com termo de risco é trocado (nunca vai texto arriscado para a pessoa ler). Para a fala,
+      // tenta primeiro o 2º take da própria IA, que é do produto; o modelo pronto é o último recurso.
+      const ruim = (v: unknown) => !v || Boolean(riskyReason(limpaFala(String(v))));
+      if (ruim(item.fala) && !ruim(item.variacao)) item.fala = item.variacao;
+      if (ruim(item.variacao) && !ruim(item.fala)) item.variacao = item.fala;
+      for (const f of TEXT_FIELDS) if (ruim(item[f])) (item as Record<string, unknown>)[f] = safe[f];
+      // Fala bem curta: completa com o 2º take (mesma ideia, do mesmo produto) em vez de trocar por texto genérico.
+      if (contaPalavras(item.fala) < MIN_WORDS[k] - 2 && item.variacao !== item.fala && contaPalavras(item.variacao) >= MIN_WORDS[k] - 2) {
+        const v = item.variacao;
+        item.variacao = item.fala;
+        item.fala = v;
+      }
       item.duracao = tempo(k, item.fala);
       return item;
     });
@@ -332,7 +343,97 @@ export function aiEnabled() {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 }
 
-export async function generatePlano(product: string, link: string, estilo: Estilo = "rosto"): Promise<Plano> {
+// Direção sorteada a cada pedido (Andre, 28/12: "cada produto, cada hora tem que ser diferente").
+// Sorteia ângulos, tom, cena e estilo de legenda, e a IA é obrigada a seguir.
+const ANGULOS: Record<BlocoKey, string[]> = {
+  ganchos: [
+    "pergunta direta ao público",
+    "o problema acontecendo na hora",
+    "opinião sincera e inesperada",
+    "POV de uma situação real",
+    "detalhe que ninguém repara",
+    "erro comum que o produto evita",
+    "reação de quem viu pela primeira vez",
+    "comparação com o jeito antigo de fazer",
+    "teste ao vivo",
+    "segredo de quem já usa",
+    "momento do dia em que mais faz falta",
+    "presente para alguém específico",
+  ],
+  corpos: [
+    "passo a passo de uso",
+    "teste de resistência ou de uso real",
+    "detalhes de perto, um por um",
+    "rotina de um dia com o produto",
+    "para quem é e para quem não é",
+    "o que vem na caixa",
+    "três jeitos diferentes de usar",
+    "o antes do problema e como fica com o produto",
+    "resposta às dúvidas mais comuns",
+    "história curta de quando eu precisei",
+  ],
+  ctas: [
+    "convite leve para o carrinho",
+    "pensar em quem vai ganhar de presente",
+    "lembrar do problema que resolve",
+    "mostrar o produto uma última vez",
+    "escolher a cor ou o modelo no carrinho",
+    "fechar com a opinião pessoal",
+    "chamar quem se identificou com a situação",
+    "resumo em uma frase e carrinho",
+  ],
+};
+const TONS = ["empolgado de quem achou algo bom", "calmo e sincero, como conselho de amigo", "bem-humorado, com uma piada leve", "prático e direto, sem enrolação", "curioso, como quem testa pela primeira vez", "acolhedor, falando de rotina e casa"];
+const CENAS = ["na cozinha", "no quarto, de manhã", "na mesa de trabalho", "na sala, fim do dia", "no carro ou saindo de casa", "no banheiro, arrumando-se", "no quintal ou varanda", "na loja ou abrindo a encomenda na porta"];
+const LEGENDAS = [
+  "pergunta que puxa conversa sobre o problema",
+  "frase curta em primeira pessoa contando o uso",
+  "lista curta com 2 detalhes do produto",
+  "situação do dia a dia com que o público se identifica",
+  "dica de uso rápida",
+  "opinião sincera em uma frase",
+];
+
+function sorteia<T>(arr: T[], n: number): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
+
+function direcao() {
+  const [tom] = sorteia(TONS, 1);
+  const [legenda] = sorteia(LEGENDAS, 1);
+  return [
+    "DIREÇÃO DESTA VERSÃO (sorteada agora, siga à risca):",
+    `- Ângulos dos 3 ganchos, nesta ordem: ${sorteia(ANGULOS.ganchos, 3).join("; ")}.`,
+    `- Ângulos dos 3 corpos: ${sorteia(ANGULOS.corpos, 3).join("; ")}.`,
+    `- Ângulos dos 3 CTAs: ${sorteia(ANGULOS.ctas, 3).join("; ")}.`,
+    `- Tom das falas: ${tom}.`,
+    `- Cenas sugeridas para gravar (use as que combinarem com o produto): ${sorteia(CENAS, 2).join(" e ")}.`,
+    `- Estilo da legenda do post: ${legenda}.`,
+  ].join("\n");
+}
+
+// Textos que a pessoa já recebeu (falas, textos na tela e legenda), para a IA não repetir.
+export function textosDoPlano(p: Partial<Plano> | null | undefined): string[] {
+  if (!p) return [];
+  const out: string[] = [];
+  for (const k of ["ganchos", "corpos", "ctas"] as BlocoKey[])
+    for (const it of (Array.isArray(p[k]) ? p[k] : []).slice(0, 3)) {
+      if (it?.fala) out.push(limpaFala(String(it.fala)));
+      if (it?.textoNaTela) out.push(String(it.textoNaTela));
+    }
+  if (p.legenda) out.push(String(p.legenda));
+  return out.map((t) => clip(t, 220)).filter(Boolean);
+}
+
+// Modelo principal e, se ele falhar ou não devolver o plano, um segundo modelo antes do plano pronto.
+const MODELOS = [...new Set([ROTEIRO_MODEL, process.env.ROTEIRO_MODEL_RESERVA || "claude-sonnet-5-6"])];
+
+export async function generatePlano(product: string, link: string, estilo: Estilo = "rosto", evitar: string[] = []): Promise<Plano> {
   const fromLink = link ? await readProductLink(link) : "";
   const slug = link && !fromLink ? nameFromUrl(link) : "";
   const linkLido = Boolean(fromLink);
@@ -346,30 +447,42 @@ export async function generatePlano(product: string, link: string, estilo: Estil
   ]
     .filter(Boolean)
     .join("\n\n");
+  const repetidos = [...new Set(evitar)].slice(-40);
+  const naoRepita = repetidos.length
+    ? `\n\nA pessoa já recebeu estes textos em planos anteriores. NÃO repita nem copie a estrutura deles; crie falas, textos na tela e legenda novos:\n<ja_usados>\n${repetidos.map((t) => `- ${t}`).join("\n")}\n</ja_usados>`
+    : "";
   const client = new Anthropic();
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: `<produto>\n${info}\n</produto>\n\n${ESTILO_PROMPT[estilo]}\n\nMonte o plano de gravação completo.` }];
-  try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await client.messages.parse({
-        model: ROTEIRO_MODEL,
-        max_tokens: 16000,
-        system: SYSTEM,
-        output_config: { effort: "low", format: zodOutputFormat(PlanoSchema) },
-        messages,
-      });
-      if (res.stop_reason === "refusal" || !res.parsed_output) break;
-      const found = problems(res.parsed_output);
-      if (!found.length || attempt === 1) return { ...finish(res.parsed_output, name, linkLido, "ia", estilo), estilo };
-      // Uma segunda volta para reescrever só o que caiu no filtro de palavras de risco.
-      console.warn(`[roteiro] ${found.length} trecho(s) com termo de risco, pedindo para reescrever`);
-      messages.push(
-        { role: "assistant", content: JSON.stringify(res.parsed_output) },
-        { role: "user", content: `Estes trechos quebram as regras do TikTok Shop. Reescreva só eles (sem as palavras de risco) e devolva o plano completo:\n${found.join("\n")}` },
-      );
+  for (const model of MODELOS) {
+    const messages: Anthropic.MessageParam[] = [
+      { role: "user", content: `<produto>\n${info}\n</produto>\n\n${ESTILO_PROMPT[estilo]}\n\n${direcao()}${naoRepita}\n\nMonte o plano de gravação completo.` },
+    ];
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await client.messages.parse({
+          model,
+          max_tokens: 16000,
+          system: SYSTEM,
+          output_config: { effort: "low", format: zodOutputFormat(PlanoSchema) },
+          messages,
+        });
+        if (res.stop_reason === "refusal" || !res.parsed_output) {
+          console.error(`[roteiro] ${model} sem plano (stop_reason=${res.stop_reason})`);
+          break;
+        }
+        const found = problems(res.parsed_output);
+        if (!found.length || attempt === 1) return { ...finish(res.parsed_output, name, linkLido, "ia", estilo), estilo };
+        // Uma segunda volta para reescrever só o que caiu no filtro (palavra de risco ou fala curta).
+        console.warn(`[roteiro] ${found.length} trecho(s) para reescrever`);
+        messages.push(
+          { role: "assistant", content: JSON.stringify(res.parsed_output) },
+          { role: "user", content: `Estes trechos precisam ser reescritos (quebram as regras do TikTok Shop ou estão curtos demais para o take). Reescreva só eles e devolva o plano completo:\n${found.join("\n")}` },
+        );
+      }
+    } catch (err) {
+      console.error(`[roteiro] falha ao chamar ${model}:`, err);
     }
-  } catch (err) {
-    console.error("[roteiro] falha ao chamar Claude, usando modelo pronto:", err);
   }
+  console.error("[roteiro] nenhum modelo respondeu, usando plano pronto");
   return templatePlano(name, linkLido, estilo);
 }
 
@@ -403,28 +516,45 @@ export function templatePlano(product: string, linkLido = false, estilo: Estilo 
       { duvida: "Funciona mesmo?", resposta: "Mostre o produto sendo usado do começo ao fim, sem cortes." },
       { duvida: "É bem feito?", resposta: "Chegue a câmera perto do acabamento e mostre os detalhes." },
     ],
-    ganchos: [
-      it("Curiosidade", "Ninguém me contou sobre isso antes / e agora eu *não largo* mais.", "Ninguém me contou isso", "Rosto de perto, produto aparecendo na mão", "Celular em pé, na altura dos olhos, parado", 4, ["Fale olhando para a lente", "Comece já falando, sem respirar antes"], "Queria ter descoberto isso antes / olha o que ele *faz* na prática."),
-      it("Na prática", `Deixa eu te mostrar como ${nome} funciona / *na vida real*.`, "Olha na prática", "Mãos e produto em primeiro plano", "De cima, celular parado sobre a mesa", 4, ["O produto aparece no 1º segundo", "Fundo limpo, sem bagunça"], `Esquece a foto da loja / olha ${nome} *de verdade* aqui.`),
-      it("Dia a dia", "Isso aqui facilitou *muito* o meu dia a dia / e eu vou te mostrar por quê.", "Facilitou meu dia", "Meio corpo, segurando o produto", "Celular em pé, um pouco acima dos olhos", 5, ["Sorria no começo da fala", "Mostre o produto perto da câmera"], "Uma coisa simples que mudou a minha rotina / *olha só* isso aqui."),
-    ],
-    corpos: [
-      it("Demonstração", `Esse é ${nome}. / Olha como é *simples* de usar: é só pegar, usar e pronto. / Repara no acabamento e no tamanho, cabe em qualquer lugar. / Eu uso todo dia / e ele deixou tudo mais *prático* pra mim.`, "Olha como é simples", "Produto em uso, bem de perto", "Celular na mão, chegando perto do produto devagar", 13, ["Boa luz de frente", "Mostre cada detalhe enquanto fala dele"], "Vou te mostrar como eu uso no dia a dia. / Primeiro eu pego assim, / depois é só usar, *sem complicação*. / Olha o acabamento de perto / e repara como ele é fácil de levar pra qualquer lugar."),
-      it("Benefícios", "Três coisas que eu mais gosto nele. / *Primeiro*, é muito prático de usar. / *Segundo*, é bonito e combina com tudo. / E *terceiro*, cabe em qualquer lugar / então eu levo pra onde eu for.", "3 motivos pra ter", "Produto na mesa, você apontando cada detalhe", "Celular parado, de frente", 13, ["Um motivo por frase", "Aponte o detalhe enquanto fala"], "Se eu tivesse que resumir em três palavras: / *prático*, bonito e fácil de levar. / Eu uso em casa, no trabalho e na rua, / e em todo lugar ele resolve. / Olha esse detalhe aqui de pertinho."),
-      it("Unboxing", "Chegou assim, *bem embalado*. / Vem abrir comigo. / Olha o tamanho dele na minha mão, / olha o acabamento, / tudo bem feitinho. / Já deu pra ver que eu vou usar *muito* isso aqui.", "Chegou assim", "Caixa nas mãos, abrindo na frente da câmera", "De cima, celular parado", 12, ["Abra a caixa ao vivo", "Mostre o produto inteiro no fim"], "Acabou de chegar e eu vou abrir *agora*. / Olha o capricho na embalagem. / E aqui está ele: / repara no tamanho, no acabamento e nos detalhes. / *Gostei* logo de primeira."),
-    ],
-    ctas: [
-      it("Carrinho", "Se você gostou, / toca no *carrinho laranja* aqui embaixo e garante o seu.", "Toca no carrinho", "Rosto de perto, apontando para baixo", "Celular em pé, na altura dos olhos", 5, ["Aponte para o carrinho", "Fale animado, sem exagero"], "Quer um igual? / Ele tá no *carrinho* aqui embaixo, é só tocar."),
-      it("Convite", "Garanta o seu no *carrinho* / e depois me conta o que achou.", "Garanta o seu no carrinho", "Meio corpo, produto na mão", "Celular parado, de frente", 4, ["Mostre o produto uma última vez", "Termine sorrindo"], "Ele tá no carrinho aqui embaixo, / garante o seu e *vem me contar* depois."),
-      it("Opinião", "Pra mim *valeu a pena*. / Confere no carrinho aqui embaixo e garante o seu.", "Confere no carrinho", "Produto em primeiro plano", "De cima, celular parado", 4, ["Fale com segurança", "Produto bem iluminado"], "Eu *recomendo* de verdade. / Toca no carrinho aqui embaixo e confere."),
-    ],
+    // Plano pronto também sorteia 3 de cada lista, para não sair sempre igual quando a IA falha.
+    ganchos: sorteia([
+      it("Pergunta", `Você ainda faz isso do jeito difícil? / Olha o que ${nome} *resolve* em segundos.`, "Ainda faz do jeito difícil?", "Rosto de perto, produto aparecendo na mão", "Celular em pé, na altura dos olhos, parado", 4, ["Fale olhando para a lente", "Comece já falando, sem respirar antes"], `Para tudo: / antes de fazer isso de novo / veja ${nome} *funcionando*.`),
+      it("Na prática", `Deixa eu te mostrar como ${nome} funciona / *na vida real*, sem filtro.`, "Olha na prática", "Mãos e produto em primeiro plano", "De cima, celular parado sobre a mesa", 4, ["O produto aparece no 1º segundo", "Fundo limpo, sem bagunça"], `Esquece a foto da loja / olha ${nome} *de verdade* aqui na minha mão.`),
+      it("Rotina", `Todo dia de manhã eu pego ${nome} / e já te explico *por quê*.`, "Todo dia de manhã", "Meio corpo, segurando o produto", "Celular em pé, um pouco acima dos olhos", 5, ["Sorria no começo da fala", "Mostre o produto perto da câmera"], `Tem uma coisa que não sai da minha rotina: / *${nome}*, olha só.`),
+      it("Teste", `Eu duvidei de ${nome}, / então resolvi *testar* na frente de vocês.`, "Testei na frente de vocês", "Produto na mão, rosto de lado", "Celular parado, de frente", 4, ["Faça cara de desconfiado no começo", "Já mostre o produto"], `Será que ${nome} aguenta? / Vamos *testar* agora mesmo.`),
+      it("Detalhe", `Repara nesse detalhe de ${nome} / que quase ninguém *percebe*.`, "Repara nesse detalhe", "Close no detalhe do produto", "Celular bem perto, parado", 4, ["Aponte o detalhe com o dedo", "Luz boa no produto"], `Chega perto: / esse detalhe de ${nome} *muda tudo* no uso.`),
+      it("Presente", `Se você não sabe o que dar de presente, / *olha* ${nome}.`, "Ideia de presente", "Produto na mão, embrulho ao lado", "Celular em pé, na altura dos olhos", 4, ["Mostre o produto inteiro", "Fale animado"], `Achei o presente certo / para quem *tem tudo*: ${nome}.`),
+    ], 3),
+    corpos: sorteia([
+      it("Demonstração", `Esse é ${nome}. / Olha como é *simples* de usar: é só pegar, usar e pronto. / Repara no acabamento e no tamanho, cabe em qualquer lugar. / Eu uso todo dia / e ele deixou tudo mais *prático* pra mim.`, "Olha como é simples", "Produto em uso, bem de perto", "Celular na mão, chegando perto do produto devagar", 13, ["Boa luz de frente", "Mostre cada detalhe enquanto fala dele"], `Vou te mostrar como eu uso ${nome}. / Primeiro eu pego assim, / depois é só usar, *sem complicação*. / Olha o acabamento de perto / e repara como ele é fácil de levar pra qualquer lugar.`),
+      it("Passo a passo", `Primeiro passo: / tira ${nome} da caixa e repara no tamanho. / Segundo: / usa do jeito que você precisa, olha que *fácil*. / Terceiro: / guarda em qualquer canto, ele ocupa *pouco espaço*.`, "Em 3 passos", "Produto na mesa, mãos mostrando cada passo", "De cima, celular parado", 13, ["Um passo por vez, sem pressa", "Mostre com as mãos o que fala"], `Olha como eu uso ${nome} em três passos. / Pego, / uso do jeito que preciso, / e guardo. / *Sem mistério nenhum*, / e o resultado aparece aqui na hora.`),
+      it("Caixa", `Chegou assim, *bem embalado*. / Olha o tamanho de ${nome} na minha mão, / o acabamento, / tudo bem feitinho. / Já deu pra ver que eu vou usar *muito* isso aqui no dia a dia.`, "Chegou assim", "Caixa nas mãos, abrindo na frente da câmera", "De cima, celular parado", 12, ["Abra a caixa ao vivo", "Mostre o produto inteiro no fim"], `Acabou de chegar ${nome} e eu vou abrir *agora*. / Olha o capricho na embalagem. / Aqui está ele: / repara no tamanho, no acabamento e nos detalhes. / *Gostei* logo de primeira.`),
+      it("Para quem é", `${nome} é pra quem quer *praticidade* e não tem tempo a perder. / Se você vive correndo, / ele resolve rapidinho. / Agora, se você gosta de complicar, / talvez não seja pra você.`, "Pra quem é?", "Meio corpo, produto na mão", "Celular em pé, de frente", 12, ["Fale com bom humor", "Mostre o produto enquanto fala"], `Pra quem eu indico ${nome}? / Pra quem tem a *rotina corrida* / e quer resolver as coisas sem dor de cabeça. / Olha ele aqui de perto / e repara como é simples.`),
+      it("Dúvidas", `Todo mundo me pergunta se ${nome} é do *tamanho* da foto. / Olha aqui na minha mão. / E se é bem feito? / Repara no acabamento de perto. / Tirei as duas dúvidas *na prática*.`, "Respondendo dúvidas", "Produto na mão, bem de perto", "Celular na mão, chegando perto", 13, ["Mostre o tamanho ao lado de algo conhecido", "Chegue perto do acabamento"], `As dúvidas mais comuns sobre ${nome}: / é pequeno? / Olha na minha mão. / É firme? / Olha o acabamento. / *Agora você já sabe* como ele é de verdade.`),
+    ], 3),
+    ctas: sorteia([
+      it("Carrinho", `Quer ${nome} aí na sua casa? / Toca no *carrinho laranja* aqui embaixo.`, "Toca no carrinho", "Rosto de perto, apontando para baixo", "Celular em pé, na altura dos olhos", 5, ["Aponte para o carrinho", "Fale animado, sem exagero"], `${nome} tá no *carrinho* aqui embaixo, / é só tocar e escolher o seu.`),
+      it("Presente", `Pensou em alguém agora? / ${nome} tá no *carrinho* aqui embaixo.`, "Pensou em alguém?", "Meio corpo, produto na mão", "Celular parado, de frente", 4, ["Mostre o produto uma última vez", "Termine sorrindo"], `Já sabe pra quem dar? / Toca no *carrinho* e garante ${nome}.`),
+      it("Opinião", `Eu uso ${nome} e *recomendo*. / Confere no carrinho aqui embaixo.`, "Confere no carrinho", "Produto em primeiro plano", "De cima, celular parado", 4, ["Fale com segurança", "Produto bem iluminado"], `Pra mim ${nome} já é *indispensável*. / Toca no carrinho aqui embaixo e confere.`),
+      it("Problema", `Cansou de passar aperto com isso? / ${nome} tá no *carrinho* aqui embaixo.`, "Resolve no carrinho", "Rosto de perto, produto ao lado", "Celular em pé, parado", 4, ["Lembre do problema com expressão", "Aponte para baixo"], `Chega de complicação: / toca no *carrinho* e leva ${nome}.`),
+    ], 3),
     checklist: {
       cenario: "Um canto limpo da casa, com fundo simples (parede lisa ou estante arrumada).",
       luz: "De frente para uma janela durante o dia, ou com uma luz branca na frente do rosto.",
       roupa: "Roupa lisa, de cor que não se confunda com o produto.",
       objetos: ["O produto e a embalagem", "Um pano para limpar a lente", "Algo do dia a dia para mostrar o tamanho"],
     },
-    legenda: p ? `Olha o que achei 😍 ${p} disponível no TikTok Shop.` : "Olha o que achei 😍 Disponível no TikTok Shop.",
+    legenda: sorteia(
+      [
+        `Você também passa por isso? ${nome} resolveu aqui em casa ✨`,
+        `Testei ${nome} na rotina e conto tudo no vídeo 👀`,
+        `${nome}: prático, bonito e cabe em qualquer lugar 🛒`,
+        `Quem aí também precisava disso? 🙋 ${nome} mostrado de perto.`,
+        `Dica rápida de hoje: ${nome} 💡 Mostro como eu uso.`,
+        `Minha opinião sincera sobre ${nome} 👇`,
+      ],
+      1,
+    )[0],
     hashtags: safeHashtags(["tiktokshop", "achadinhos", "comprinhas", "dicadecompra"]),
     som: "Pop animado da biblioteca comercial do TikTok",
     fonte: "modelo",

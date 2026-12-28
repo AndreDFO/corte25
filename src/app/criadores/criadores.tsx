@@ -94,7 +94,7 @@ export default function Criadores() {
       const r = await fetch("/api/roteiro", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ produto, link, estilo }),
+        body: JSON.stringify({ produto, link, estilo, anterior: plano ? { ganchos: plano.ganchos, corpos: plano.corpos, ctas: plano.ctas, legenda: plano.legenda } : null }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.status === 401 && j.login) return router.push("/entrar?volta=/criadores");
@@ -246,7 +246,7 @@ export default function Criadores() {
               </p>
               <h2 className="text-2xl font-black leading-tight">{plano.produto}</h2>
               {plano.resumo && <p className="text-sm text-foreground/70">{plano.resumo}</p>}
-              {plano.fonte === "modelo" && <p className="text-xs text-foreground/50">Plano básico (a IA não respondeu agora). Tente de novo mais tarde para um plano sob medida.</p>}
+              {plano.fonte === "modelo" && <p className="rounded-lg bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Plano básico: a IA não respondeu agora, então estas falas são um modelo geral. Toque em criar de novo daqui a pouco para um plano feito para o seu produto.</p>}
             </div>
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               <button onClick={irGravar} className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-black text-on-brand shadow-[3px_3px_0_0_var(--accent)] hover:bg-brand-dark sm:w-auto">
