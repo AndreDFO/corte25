@@ -208,8 +208,39 @@ export default function UploadForm() {
     if (!list) return;
     const added = Array.from(list).filter(isVideo);
     if (added.length) marcarFunil("primeiro_clipe");
-    setClips((c) => ({ ...c, [key]: [...c[key], ...added].slice(0, maxPer) }));
+    setClips((c) => {
+      const all = [...c[key], ...added];
+      const next = { ...c, [key]: all.slice(0, maxPer) };
+      // Quem sobe tudo num bloco só travava em "1 vídeo em cada bloco" (funil 28-31/12: 9 de 14 envios).
+      // O que passar do limite do bloco vai para os blocos vazios, em vez de ser descartado.
+      let sobra = all.slice(maxPer);
+      for (const b of BLOCKS) {
+        if (!sobra.length) break;
+        if (b.key === key || next[b.key].length) continue;
+        const cabe = Math.max(1, Math.ceil(sobra.length / BLOCKS.filter((x) => x.key !== key && !next[x.key].length).length));
+        next[b.key] = sobra.slice(0, Math.min(cabe, maxPer));
+        sobra = sobra.slice(next[b.key].length);
+      }
+      return next;
+    });
   }
+
+  // Botão "Distribuir": espalha os vídeos já subidos para ter pelo menos 1 em cada bloco.
+  function distribuir() {
+    marcarFunil("distribuiu");
+    setClips((c) => {
+      const next: Record<BlockKey, File[]> = { hooks: [...c.hooks], bodies: [...c.bodies], ctas: [...c.ctas] };
+      for (const b of BLOCKS) {
+        if (next[b.key].length) continue;
+        const doador = [...BLOCKS].sort((x, y) => next[y.key].length - next[x.key].length)[0];
+        if (next[doador.key].length < 2) break;
+        next[b.key] = [next[doador.key].pop()!];
+      }
+      return next;
+    });
+    setError("");
+  }
+  const podeDistribuir = !mixed && counts.some((n) => n === 0) && counts.reduce((a, n) => a + n, 0) >= 3;
 
   function remove(key: BlockKey, i: number) {
     setClips((c) => ({ ...c, [key]: c[key].filter((_, j) => j !== i) }));
@@ -777,6 +808,15 @@ export default function UploadForm() {
         <p id="erro-envio" role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
           ⚠️ {error}
         </p>
+      )}
+      {podeDistribuir && (
+        <button
+          type="button"
+          onClick={distribuir}
+          className="w-full rounded-lg border-2 border-accent bg-accent/10 px-3 py-2 text-sm font-bold text-accent-ink"
+        >
+          🔀 Distribuir meus vídeos nos 3 blocos (falta vídeo em {BLOCKS.filter((b) => !clips[b.key].length).map((b) => b.title.toLowerCase()).join(" e ")})
+        </button>
       )}
       {doneId && (
         <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm">
