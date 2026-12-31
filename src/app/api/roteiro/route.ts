@@ -3,7 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { vipAllowance } from "@/lib/vip";
 import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase-admin";
 import { ipKey, rateLimited } from "@/lib/support";
-import { MAX_PRODUCT_CHARS, generatePlano } from "@/lib/roteiro";
+import { MAX_PRODUCT_CHARS, generatePlano, textosDoPlano } from "@/lib/roteiro";
 
 // Área "Criadores": gera o plano de gravação (roteiro 3x3x3 e o resto) com a IA.
 // SÓ PARA QUEM PAGOU (escolha do Andre, 17/12: a IA custa e não dá para deixar grátis para todo mundo):
@@ -58,6 +58,8 @@ export async function GET(req: Request) {
   return Response.json({ logado: Boolean(w.user), precisaLogin: !w.user && loginRequired(), precisaPagar: w.tier === "gratis", plano: w.tier, restantes: w.left, limite: LIMITS[w.tier] }, { headers: { "Cache-Control": "no-store" } });
 }
 
+const USADOS = new Map<string, string[]>();
+
 export async function POST(req: Request) {
   await connection();
   const body = await req.json().catch(() => null);
@@ -96,6 +98,12 @@ export async function POST(req: Request) {
   mark(w.key);
   mark(`ipall:${w.ip}`);
   const estilo = body?.estilo === "sem_rosto" ? "sem_rosto" : "rosto";
-  const plano = await generatePlano(product, link, estilo);
+  // Textos já entregues a esta conta (memória do servidor) e o último plano que está no navegador,
+  // para a IA não repetir falas, textos e legenda (Andre, 28/12).
+  const usados = USADOS.get(w.key) || [];
+  const anterior = textosDoPlano(body?.anterior && typeof body.anterior === "object" ? body.anterior : null);
+  const plano = await generatePlano(product, link, estilo, [...anterior, ...usados]);
+  USADOS.set(w.key, [...usados, ...textosDoPlano(plano)].slice(-60));
+  if (USADOS.size > 5000) USADOS.delete(USADOS.keys().next().value as string);
   return Response.json({ plano, restantes: Math.max(0, w.left - 1) });
 }
