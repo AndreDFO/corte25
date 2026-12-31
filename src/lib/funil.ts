@@ -22,6 +22,7 @@ export const PASSOS = [
   "erro_conexao", // a conexão caiu durante o envio
   "teste_ja_usado", // teste grátis já usado (402): abriu a tela de pagamento
   "enviando_saiu", // fechou ou saiu da página com o envio em andamento
+  "distribuiu", // apertou "Distribuir meus vídeos nos 3 blocos"
   "teste_enviado", // teste grátis criado
   "planos", // abriu /planos
 ] as const;
