@@ -202,6 +202,17 @@ export default function JobView({ id }: { id: string }) {
         </div>
       )}
 
+      {finished && done > 0 && job.plan === "full" && !job.demo && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
+          <p className="text-xs sm:text-sm">
+            <b>Deixe os próximos dias programados.</b> Misture com seus outros produtos e poste cada vídeo na hora certa.
+          </p>
+          <Link href="/postagens" className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-dark sm:text-sm">
+            📅 Programar
+          </Link>
+        </div>
+      )}
+
       {finished && done > 0 && <DicasPostagem className="mt-2" />}
 
       {job.status === "error" && done === 0 && (

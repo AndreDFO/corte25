@@ -177,3 +177,21 @@ export async function sendOneEmail(to: string, subject: string, text: string) {
   avulsos.push(now);
   return { id: info.messageId };
 }
+
+// Resumo do dia da área Postagens: um e-mail por dia, só para quem programou vídeos e deixou o aviso ligado.
+export async function sendAgendaEmail(to: string, posts: { time: string; product: string }[]) {
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const n = `${posts.length} vídeo${posts.length === 1 ? "" : "s"}`;
+  await sendMail({
+    from: process.env.EMAIL_FROM || `Corte25 <${process.env.SMTP_USER}>`,
+    to,
+    subject: `Hoje você tem ${n} para postar 📅`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#15150f;line-height:1.5">
+<p style="font-size:22px;font-weight:900;margin:0 0 12px">corte<span style="color:#8b7bff">25</span></p>
+<p>Sua programação de hoje (horário de Brasília):</p>
+<ul>${posts.map((p) => `<li><b>${p.time}</b> · ${esc(p.product)}</li>`).join("")}</ul>
+${btn(`${SITE}/postagens`, "Abrir minhas postagens")}
+<p style="font-size:12px;color:#888;margin-top:28px">Para não receber mais este resumo, desmarque "Resumo do dia por e-mail" na área Postagens.</p>
+</div>`,
+  });
+}

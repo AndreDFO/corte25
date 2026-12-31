@@ -11,6 +11,9 @@ export async function register() {
     // Atendente do Instagram (comentários e DMs), só com ATENDENTE_IG=on.
     const { startAtendente } = await import("./lib/instagram-atendente");
     startAtendente();
+    // Área Postagens: resumo do dia por e-mail e limpeza dos vídeos já postados.
+    const { startAgenda } = await import("./lib/agenda");
+    startAgenda();
     // Lotes que estavam no meio quando o servidor reiniciou: recomeça (ou devolve o saldo).
     const { resumeStuckJobs } = await import("./lib/engine");
     setTimeout(() => resumeStuckJobs().catch((e) => console.error("[retomar]", e)), 5000).unref?.();
