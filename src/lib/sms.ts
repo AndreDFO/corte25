@@ -69,18 +69,26 @@ async function sendOne(n: string) {
   return j.remainingCredits;
 }
 
-// Manda para quem ainda não recebeu esta campanha. Para no 1º erro de saldo/configuração.
-export async function sendSmsCampaign(onlyTo?: string) {
+// Manda para quem ainda não recebeu esta campanha (ou só para os números marcados). Para no 1º erro de saldo/configuração.
+export async function sendSmsCampaign(opts: { test?: string; only?: string[] } = {}) {
   const { sentSet } = await smsStatus();
   const leads = await listLeads();
-  const targets = onlyTo ? [onlyTo] : [...new Set(leads.map((l) => l.whatsapp))].filter((n) => !sentSet.has(n));
+  let targets = opts.test ? [opts.test] : [...new Set(leads.map((l) => l.whatsapp))].filter((n) => !sentSet.has(n));
+  if (!opts.test && opts.only) {
+    const pick = new Set(opts.only);
+    targets = targets.filter((n) => pick.has(n));
+  }
   let ok = 0;
   let credits: number | undefined;
   const errors: string[] = [];
+  const sent: string[] = [];
   for (const n of targets) {
     try {
       credits = await sendOne(n);
-      if (!onlyTo) await markSent(n);
+      if (!opts.test) {
+        await markSent(n);
+        sent.push(n);
+      }
       ok++;
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -90,5 +98,5 @@ export async function sendSmsCampaign(onlyTo?: string) {
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  return { ok, tried: targets.length, errors, credits };
+  return { ok, tried: targets.length, errors, credits, sent };
 }
