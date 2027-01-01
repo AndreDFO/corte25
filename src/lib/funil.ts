@@ -25,6 +25,7 @@ export const PASSOS = [
   "distribuiu", // apertou "Distribuir meus vídeos nos 3 blocos"
   "teste_enviado", // teste grátis criado
   "planos", // abriu /planos
+  "oferta_teste", // clicou "Quero sem marca" no fim do teste grátis
 ] as const;
 export type Passo = (typeof PASSOS)[number];
 
