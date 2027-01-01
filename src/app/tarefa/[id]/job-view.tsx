@@ -8,6 +8,8 @@ import { rememberJob, timeLeft } from "@/lib/my-jobs";
 import { marcarFunil } from "@/lib/funil-client";
 import Narrator from "./narrator";
 import BigPlayer from "./big-player";
+import { PROMO, promoActive } from "@/lib/promo";
+import { PACKAGES } from "@/lib/pricing";
 
 type JobInfo = Job & { expiresAt?: string; canNarrate?: boolean };
 
@@ -191,14 +193,28 @@ export default function JobView({ id }: { id: string }) {
       )}
 
       {job.plan === "free" && !job.demo && finished && done > 0 && (
+        // Fim do teste grátis = hora de oferecer a compra (3 testes e 0 compras em 28-31/12: o botão antigo só voltava ao gerador).
         <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
           <div>
-            <p className="text-xs font-bold sm:text-sm">Gostou? 25 vídeos + 2 grátis, sem marca d&apos;água.</p>
-            <p className="hidden text-xs text-foreground/70 sm:block">Cada gancho com cada corpo e cada CTA, prontos para postar.</p>
+            {promoActive() ? (
+              <>
+                <p className="text-xs font-bold sm:text-sm">Gostou? Tire a marca d&apos;água: 25 vídeos + 2 grátis por {PACKAGES[0].value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.</p>
+                <p className="text-xs text-foreground/70">Até {PROMO.untilLabel}, o cupom {PROMO.code} já vai aplicado e dá +{PROMO.bonus} vídeos na compra.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-bold sm:text-sm">Gostou? 25 vídeos + 2 grátis, sem marca d&apos;água.</p>
+                <p className="hidden text-xs text-foreground/70 sm:block">Cada gancho com cada corpo e cada CTA, prontos para postar.</p>
+              </>
+            )}
           </div>
-          <Link href="/" className="shrink-0 rounded-lg bg-brand text-on-brand hover:bg-brand-dark px-3 py-1.5 text-xs font-bold sm:text-sm">
-            Gerar lote completo
-          </Link>
+          <a
+            href="/conta?comprar=pacote-1"
+            onClick={() => marcarFunil("oferta_teste")}
+            className="shrink-0 rounded-lg bg-brand text-on-brand hover:bg-brand-dark px-3 py-1.5 text-xs font-bold sm:text-sm"
+          >
+            Quero sem marca
+          </a>
         </div>
       )}
 
