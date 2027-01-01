@@ -56,27 +56,20 @@ async function Contatos({ searchParams }: { searchParams: Promise<Record<string,
         </Link>
         <h1 className="text-2xl font-black tracking-tight">Contatos do teste grátis</h1>
         <p className="text-sm text-foreground/60">
-          {leads.length} contato{leads.length === 1 ? "" : "s"}, o mais recente primeiro. A mensagem sai por SMS em nome do Corte25, não pelo seu WhatsApp.
+          {leads.length} contato{leads.length === 1 ? "" : "s"}, o mais recente primeiro. Marque para quem mandar: o SMS sai em nome do Corte25, não pelo seu WhatsApp.
         </p>
       </div>
-      <SmsPanel text={SMS_TEXT} pending={sms.pending} sent={sms.sent} ready={smsReady()} />
       {leads.length === 0 && <p className="text-foreground/60">Ninguém fez o teste grátis ainda.</p>}
-      {/* Lista compacta: uma linha por contato (pedido do Andre, para quando houver muitos). */}
-      <ul className="divide-y divide-foreground/10 overflow-hidden rounded-xl bg-surface ring-1 ring-foreground/10">
-        {leads.map((l) => {
-          return (
-            <li key={l.whatsapp} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-              <div className="min-w-0 flex-1 leading-tight">
-                <span className="font-bold">{fmtPhone(l.whatsapp)}</span>
-                <span className="block truncate text-[11px] text-foreground/60 sm:ml-2 sm:inline">
-                  {new Date(l.createdAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })} · {l.product}
-                </span>
-              </div>
-              {sentSet.has(l.whatsapp) && <span className="shrink-0 rounded-full bg-brand/25 px-2 py-0.5 text-[11px] font-bold">SMS enviado ✓</span>}
-            </li>
-          );
-        })}
-      </ul>
+      <SmsPanel
+        text={SMS_TEXT}
+        ready={smsReady()}
+        contacts={leads.map((l) => ({
+          n: l.whatsapp,
+          phone: fmtPhone(l.whatsapp),
+          info: `${new Date(l.createdAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })} · ${l.product}`,
+          sent: sentSet.has(l.whatsapp),
+        }))}
+      />
     </div>
   );
 }
